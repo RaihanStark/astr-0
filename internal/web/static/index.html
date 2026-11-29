@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ASTR-0 // RIG OS</title>
+  <style>
+    :root {
+      --bg: #04070d;
+      --hud: rgba(10, 17, 29, 0.88);
+      --hud-solid: #0a111d;
+      --border: #1e3a5f;
+      --cyan: #38bdf8;
+      --amber: #f59e0b;
+      --green: #34d399;
+      --red: #fb7185;
+      --text: #dbeafe;
+      --muted: #64748b;
+      --mono: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    * { box-sizing: border-box; user-select: none; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--mono);
+      height: 100vh;
+      overflow: hidden;
+      position: relative;
+    }
+    /* Animated starfield background */
+    #stars {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+    }
+    /* Subtle CRT scanlines */
+    .scanlines {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(255,255,255,0.018) 0px,
+        rgba(255,255,255,0.018) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+    }
+
+    /* Cockpit Layout */
+    .cockpit {
+      position: relative;
+      z-index: 1;
+      height: 100vh;
+      display: grid;
+      grid-template-rows: 52px 1fr 180px 44px;
+      gap: 10px;
+      padding: 10px 14px;
+    }
+
+    /* Chamfered sci-fi HUD frame */
+    .hud-box {
+      background: var(--hud);
+      border: 1px solid var(--border);
+      box-shadow: inset 0 0 18px rgba(56, 189, 248, 0.06), 0 0 16px rgba(0, 0, 0, 0.6);
+      position: relative;
+      padding: 12px 14px;
+    }
+    .hud-box::before, .hud-box::after {
+      content: "";
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      border-color: var(--cyan);
+      border-style: solid;
+      pointer-events: none;
+    }
+    .hud-box::before { top: -1px; left: -1px; border-width: 2px 0 0 2px; }
+    .hud-box::after { bottom: -1px; right: -1px; border-width: 0 2px 2px 0; }
+
+    /* Top Telemetry Strip */
+    .top-hud {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      font-size: 13px;
+    }
+    .brand {
+      color: var(--cyan);
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      text-shadow: 0 0 10px rgba(56, 189, 248, 0.5);
+    }
+    .hud-metrics {
+      display: flex;
+      gap: 20px;
+      align-items: center;
+    }
+    .status-pill {
+      padding: 3px 12px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      border: 1px solid currentColor;
+      background: rgba(0,0,0,0.4);
+    }
+
+    /* Center Viewport + Systems */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 10px;
+      min-height: 0;
+    }
+    .panel-hdr {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 1.4px;
+      color: var(--amber);
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      border-bottom: 1px solid rgba(30, 58, 95, 0.7);
+      padding-bottom: 6px;
+    }
+
+    /* Scanner Viewport */
+    .scanner-wrap {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .viewport {
+      flex: 1;
+      background: radial-gradient(circle at center, #0e1a2b 0%, #050911 75%);
+      border: 1px solid #162a45;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      min-height: 170px;
+      cursor: crosshair;
+    }
+    .crosshair {
+      position: absolute;
+      inset: 12px;
+      border: 1px dashed rgba(56, 189, 248, 0.16);
+      pointer-events: none;
+    }
+    #rock-svg {
+      width: 150px;
+      height: 150px;
+      transition: transform 0.08s ease;
+      filter: drop-shadow(0 0 14px rgba(56, 189, 248, 0.18));
+    }
+    #rock-svg.hit { transform: scale(0.94) translate(2px, -2px); }
+    #laser-beam {
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      width: 4px;
+      height: 0;
+      background: linear-gradient(to top, var(--cyan), #fff);
+      box-shadow: 0 0 14px var(--cyan), 0 0 28px var(--cyan);
+      transform: translateX(-50%);
+      opacity: 0;
+      pointer-events: none;
+    }
+    #laser-beam.fire {
+      height: 52%;
+      opacity: 1;
+      transition: height 0.05s ease-out, opacity 0.12s ease-out;
+    }
+    .float-pop {
+      position: absolute;
+      font-size: 13px;
+      font-weight: 800;
+      pointer-events: none;
+      animation: floatUp 0.85s ease-out forwards;
+      text-shadow: 0 0 8px rgba(0,0,0,0.9);
+    }
+    @keyframes floatUp {
+      0% { opacity: 1; transform: translate(-50%, 0); }
+      100% { opacity: 0; transform: translate(-50%, -46px); }
+    }
+
+    .rock-stats {
+      margin-top: 10px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px 16px;
+      font-size: 12px;
+    }
+
+    /* Segmented Bars */
+    .seg-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-bottom: 10px;
+      font-size: 12px;
+    }
+    .seg-lbl { display: flex; justify-content: space-between; }
+    .bar-track {
+      height: 10px;
+      background: #05080f;
+      border: 1px solid #1e3a5f;
+      padding: 1px;
+    }
+    .bar-fill {
+      height: 100%;
+      transition: width 0.18s ease;
+      box-shadow: 0 0 8px currentColor;
+    }
+
+    /* Cargo Grid */
+    .ore-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .ore-cell {
+      background: rgba(5, 9, 17, 0.7);
+      border: 1px solid #1a2d47;
+      padding: 8px 10px;
+      font-size: 12px;
+    }
+
+    /* Bottom Comms */
+    .comms-box {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+    .log-stream {
+      flex: 1;
+      overflow-y: auto;
+      font-size: 12px;
+      line-height: 1.55;
+      padding-right: 4px;
+    }
+
+    /* Bottom Control Deck */
+    .deck {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .deck-btns { display: flex; gap: 8px; }
+    .gbtn {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.7px;
+      padding: 9px 16px;
+      background: #0d192b;
+      color: var(--text);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      text-transform: uppercase;
+      transition: all 0.1s ease;
+    }
+    .gbtn:hover:not(:disabled) {
+      border-color: var(--cyan);
+      color: var(--cyan);
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.25);
+    }
+    .gbtn.fire {
+      background: #083344;
+      border-color: var(--cyan);
+      color: #e0f2fe;
+    }
+    .gbtn.fire:hover:not(:disabled) {
+      background: #0e7490;
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.45);
+    }
+    .gbtn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .key { color: var(--amber); margin-right: 6px; }
+
+    /* Modal Overlay (Station & Codex) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      background: rgba(2, 5, 11, 0.80);
+      backdrop-filter: blur(3px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal-box {
+      width: min(920px, 95vw);
+      max-height: 88vh;
+      overflow-y: auto;
+      background: #09101c;
+      border: 1px solid var(--cyan);
+      box-shadow: 0 0 36px rgba(56, 189, 248, 0.2);
+      padding: 20px 24px;
+    }
+    .m-row {
+      display: grid;
+      grid-template-columns: 46px 150px 160px 1fr 140px;
+      align-items: center;
+      padding: 10px 8px;
+      border-bottom: 1px solid #16243a;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .m-row:hover { background: rgba(56, 189, 248, 0.08); }
+    .m-row.disabled { opacity: 0.45; cursor: not-allowed; }
+    .hidden { display: none !important; }
+
+    .c-cyan { color: var(--cyan); }
+    .c-amber { color: var(--amber); }
+    .c-green { color: var(--green); }
+    .c-red { color: var(--red); }
+    .c-muted { color: var(--muted); }
+  </style>
+</head>
+<body>
+  <canvas id="stars"></canvas>
+  <div class="scanlines"></div>
+
+  <div class="cockpit">
+    <!-- TOP TELEMETRY -->
+    <div class="hud-box top-hud">
+      <div class="brand">ASTR-0 // RIG OS</div>
+      <div class="hud-metrics">
+        <span>SECTOR: <strong id="h-sector" class="c-cyan">The Dust Ring</strong></span>
+        <span>CREDITS: <strong id="h-credits" class="c-green">0 cr</strong></span>
+        <span>DRILL: <strong id="h-drill">Lv.1</strong></span>
+        <span id="h-badge" class="status-pill c-green">ONLINE</span>
+      </div>
+    </div>
+
+    <!-- CENTER COCKPIT -->
+    <div class="main-grid">
+      <!-- LEFT: TARGETING VIEWPORT -->
+      <div class="hud-box scanner-wrap">
+        <div class="panel-hdr">
+          <span>TARGETING VIEWPORT</span>
+          <span id="t-status" class="c-green">INTACT</span>
+        </div>
+
+        <div id="viewport" class="viewport" onclick="fireMine()" title="Click to fire mining laser">
+          <div class="crosshair"></div>
+          <svg id="rock-svg" viewBox="0 0 120 120"></svg>
+          <div id="laser-beam"></div>
+        </div>
+
+        <div class="rock-stats">
+          <div><span class="c-muted">DESIGNATION:</span> <strong id="t-id">-</strong></div>
+          <div><span class="c-muted">SIZE TIER:</span> <strong id="t-size">-</strong></div>
+          <div><span class="c-muted">CLASS:</span> <strong id="t-class">-</strong></div>
+          <div><span class="c-muted">COMPOSITION:</span> <span id="t-comp">-</span></div>
+        </div>
+        <div class="seg-row" style="margin-top:8px;margin-bottom:0">
+          <div class="seg-lbl"><span class="c-muted">TARGET MASS</span><span id="t-mass">0/0t</span></div>
+          <div class="bar-track"><div id="b-mass" class="bar-fill c-cyan" style="background:var(--cyan);width:100%"></div></div>
+        </div>
+      </div>
+
+      <!-- RIGHT: RIG SYSTEMS & CARGO -->
+      <div class="hud-box" style="display:flex;flex-direction:column;justify-content:space-between">
+        <div>
+          <div class="panel-hdr">
+            <span>RIG SYSTEMS</span>
+            <span id="r-cool" class="c-muted">-10%/tick</span>
+          </div>
+
+          <div class="seg-row">
+            <div class="seg-lbl"><span class="c-muted">FUEL RESERVE</span><span id="s-fuel">100/100</span></div>
+            <div class="bar-track"><div id="b-fuel" class="bar-fill c-green" style="background:var(--green);width:100%"></div></div>
+          </div>
+          <div class="seg-row">
+            <div class="seg-lbl"><span class="c-muted">DRILL THERMAL</span><span id="s-heat">0%</span></div>
+            <div class="bar-track"><div id="b-heat" class="bar-fill c-cyan" style="background:var(--cyan);width:0%"></div></div>
+          </div>
+          <div class="seg-row">
+            <div class="seg-lbl"><span class="c-muted">HULL INTEGRITY</span><span id="s-hull">100/100</span></div>
+            <div class="bar-track"><div id="b-hull" class="bar-fill c-green" style="background:var(--green);width:100%"></div></div>
+          </div>
+          <div class="seg-row">
+            <div class="seg-lbl"><span class="c-muted">CARGO HOLD</span><span id="s-cargo">0/10t</span></div>
+            <div class="bar-track"><div id="b-cargo" class="bar-fill c-amber" style="background:var(--amber);width:0%"></div></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="panel-hdr">
+            <span>ORE MANIFEST</span>
+            <span id="c-val" class="c-green">0 cr</span>
+          </div>
+          <div class="ore-grid">
+            <div class="ore-cell">
+              <div class="c-muted">IRON (10 cr/t)</div>
+              <div id="o-iron" style="font-size:16px;font-weight:800;margin-top:2px">0t</div>
+            </div>
+            <div class="ore-cell">
+              <div class="c-cyan">TITANIUM (35 cr/t)</div>
+              <div id="o-ti" class="c-cyan" style="font-size:16px;font-weight:800;margin-top:2px">0t</div>
+            </div>
+          </div>
+          <div style="font-size:11px;display:flex;justify-content:space-between" class="c-muted">
+            <span>EXTRACTED: <strong id="r-mined" class="c-cyan">0t</strong></span>
+            <span>CLEARED: <strong id="r-cleared" class="c-cyan">0</strong></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- COMMS LOG -->
+    <div class="hud-box comms-box">
+      <div class="panel-hdr"><span>SHIP COMMS &amp; TELEMETRY</span></div>
+      <div id="log-box" class="log-stream"></div>
+    </div>
+
+    <!-- CONTROL DECK -->
+    <div class="deck">
+      <div class="deck-btns">
+        <button id="btn-mine" class="gbtn fire" onclick="fireMine()"><span class="key">[SPACE]</span>FIRE LASER</button>
+        <button id="btn-scan" class="gbtn" onclick="doScan()"><span class="key">[S]</span>SCAN (-5 FUEL)</button>
+        <button class="gbtn" onclick="openStation()"><span class="key">[D]</span>DOCK AT STATION (-10 FUEL)</button>
+      </div>
+      <div class="deck-btns">
+        <button class="gbtn" onclick="toggleCodex()"><span class="key">[?]</span>CODEX</button>
+        <button id="btn-sfx" class="gbtn" onclick="toggleMute()">SFX: ON</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ORBITAL STATION MODAL -->
+  <div id="modal-station" class="modal-backdrop hidden" onclick="if(event.target===this) closeModals()">
+    <div class="modal-box">
+      <div class="panel-hdr" style="font-size:13px">
+        <span class="c-cyan">WELCOME TO ORBITAL STATION</span>
+        <span id="m-credits" class="c-green">0 cr</span>
+      </div>
+      <div class="c-muted" style="font-size:12px;margin-bottom:14px">
+        Docking bay pressurized. Drill cooled to 0%. Click a service or press [1–6]:
+      </div>
+      <div id="station-list"></div>
+      <div style="margin-top:14px;display:flex;justify-content:space-between;align-items:center">
+        <span id="station-msg" class="c-amber" style="font-size:12px"></span>
+        <button class="gbtn" onclick="closeModals()"><span class="key">[ESC]</span>UNDOCK</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CODEX MODAL -->
+  <div id="modal-codex" class="modal-backdrop hidden" onclick="if(event.target===this) closeModals()">
+    <div class="modal-box">
+      <div class="panel-hdr" style="font-size:13px">
+        <span class="c-cyan">ASTR-0 // FIELD GUIDE &amp; CODEX</span>
+        <button class="gbtn" onclick="closeModals()"><span class="key">[ESC]</span>CLOSE</button>
+      </div>
+      <div id="codex-body" style="font-size:12px;line-height:1.6"></div>
+    </div>
+  </div>
+
+  <script>
+    // --- Starfield ---
+    const canvas = document.getElementById('stars');
+    const ctx = canvas.getContext('2d');
+    let stars = [];
+    function initStars() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      stars = Array.from({ length: 110 }, () => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        r: Math.random() * 1.4 + 0.3,
+        a: Math.random() * 0.7 + 0.2,
+        v: Math.random() * 0.15 + 0.03
+      }));
+    }
+    function drawStars() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (const s of stars) {
+        s.y += s.v;
+        if (s.y > canvas.height) { s.y = 0; s.x = Math.random() * canvas.width; }
+        ctx.fillStyle = `rgba(186, 230, 253, ${s.a})`;
+        ctx.fillRect(s.x, s.y, s.r, s.r);
+      }
+      requestAnimationFrame(drawStars);
+    }
+    window.addEventListener('resize', initStars);
+    initStars();
+    drawStars();
+
+    // --- Web Audio Retro SFX (zero external assets) ---
+    let muted = false;
+    let audioCtx = null;
+    function sfx(type) {
+      if (muted) return;
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      if (type === 'laser') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.exponentialRampToValueAtTime(140, now + 0.09);
+        gain.gain.setValueAtTime(0.06, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+        osc.start(now); osc.stop(now + 0.09);
+      } else if (type === 'scan') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(340, now);
+        osc.frequency.exponentialRampToValueAtTime(760, now + 0.14);
+        gain.gain.setValueAtTime(0.05, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+        osc.start(now); osc.stop(now + 0.15);
+      } else if (type === 'alarm') {
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(180, now);
+        gain.gain.setValueAtTime(0.07, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+        osc.start(now); osc.stop(now + 0.22);
+      } else if (type === 'cash') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(523, now);
+        osc.frequency.setValueAtTime(659, now + 0.06);
+        gain.gain.setValueAtTime(0.07, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+        osc.start(now); osc.stop(now + 0.18);
+      }
+    }
+    function toggleMute() {
+      muted = !muted;
+      document.getElementById('btn-sfx').textContent = muted ? 'SFX: OFF' : 'SFX: ON';
+    }
+
+    // --- State & Actions ---
+    let lastData = null;
+    let modal = null; // null | 'station' | 'codex'
+
+    async function fetchState() {
+      const res = await fetch('/api/state');
+      render(await res.json());
+    }
+
+    async function act(action) {
+      const res = await fetch('/api/action', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action })
+      });
+      const d = await res.json();
+      render(d);
+      return d;
+    }
+
+    function spawnPopup(text, colorClass) {
+      const vp = document.getElementById('viewport');
+      const el = document.createElement('div');
+      el.className = `float-pop ${colorClass}`;
+      el.textContent = text;
+      el.style.left = `${44 + Math.random() * 12}%`;
+      el.style.top = '42%';
+      vp.appendChild(el);
+      setTimeout(() => el.remove(), 850);
+    }
+
+    async function fireMine() {
+      const beam = document.getElementById('laser-beam');
+      const rock = document.getElementById('rock-svg');
+      beam.classList.add('fire');
+      rock.classList.add('hit');
+      setTimeout(() => { beam.classList.remove('fire'); rock.classList.remove('hit'); }, 110);
+
+      const d = await act('mine');
+      if (d.state.Ship.Overheated) { sfx('alarm'); spawnPopup('OVERHEAT!', 'c-red'); }
+      else if (d.message && d.message.includes('Titanium')) { sfx('laser'); spawnPopup('+TITANIUM', 'c-cyan'); }
+      else if (d.message && d.message.includes('Mined')) { sfx('laser'); spawnPopup('+ORE', 'c-amber'); }
+    }
+
+    async function doScan() {
+      sfx('scan');
+      await act('scan');
+    }
+
+    async function openStation() {
+      sfx('scan');
+      await act('arrive');
+      modal = 'station';
+      document.getElementById('modal-station').classList.remove('hidden');
+      document.getElementById('modal-codex').classList.add('hidden');
+    }
+
+    function toggleCodex() {
+      if (modal === 'codex') { closeModals(); return; }
+      modal = 'codex';
+      document.getElementById('modal-codex').classList.remove('hidden');
+      document.getElementById('modal-station').classList.add('hidden');
+    }
+
+    function closeModals() {
+      modal = null;
+      document.getElementById('modal-station').classList.add('hidden');
+      document.getElementById('modal-codex').classList.add('hidden');
+    }
+
+    function drawRockSVG(cls, sizeTier, depleted) {
+      const svg = document.getElementById('rock-svg');
+      if (depleted) {
+        svg.innerHTML = `<text x="60" y="64" text-anchor="middle" fill="#fb7185" font-size="11" font-family="monospace">[ DEPLETED ]</text>`;
+        return;
+      }
+      const fill = cls.startsWith('M-Type') ? '#475569' : (cls.startsWith('S-Type') ? '#57534e' : '#334155');
+      const stroke = cls.startsWith('M-Type') ? '#38bdf8' : '#94a3b8';
+      const scale = sizeTier === 'Planetoid Core' ? 1.05 : (sizeTier === 'Asteroid' ? 0.88 : 0.72);
+      svg.innerHTML = `
+        <g transform="translate(60,60) scale(${scale}) translate(-60,-60)">
+          <polygon points="60,12 96,28 108,65 88,100 45,106 16,78 22,34" fill="${fill}" stroke="${stroke}" stroke-width="2"/>
+          <circle cx="46" cy="46" r="8" fill="rgba(0,0,0,0.32)"/>
+          <circle cx="76" cy="68" r="11" fill="rgba(0,0,0,0.28)"/>
+          <circle cx="52" cy="82" r="5" fill="rgba(56,189,248,0.35)"/>
+        </g>
+      `;
+    }
+
+    function styleLog(line) {
+      if (line.includes('Titanium')) return `<div class="c-cyan">&gt; ${line}</div>`;
+      if (line.includes('Sold') || line.includes('Upgraded') || line.includes('Expanded')) return `<div class="c-green">&gt; ${line}</div>`;
+      if (line.includes('full') || line.includes('depleted') || line.includes('Need') || line.includes('Out of fuel') || line.includes('Emergency') || line.includes('OVERHEAT') || line.includes('overheated') || line.includes('critical')) return `<div class="c-red">&gt; ${line}</div>`;
+      return `<div>&gt; ${line}</div>`;
+    }
+
+    function render(d) {
+      lastData = d;
+      const s = d.state;
+      const ship = s.Ship;
+      const t = s.Target;
+
+      document.getElementById('h-sector').textContent = s.SectorName;
+      document.getElementById('h-credits').textContent = `${ship.Credits} cr`;
+      document.getElementById('m-credits').textContent = `${ship.Credits} cr`;
+      document.getElementById('h-drill').textContent = `Lv.${ship.DrillLevel} (${d.drillPower}t/pulse)`;
+
+      const badge = document.getElementById('h-badge');
+      if (ship.Hull <= 0) { badge.textContent = 'HULL CRITICAL'; badge.className = 'status-pill c-red'; }
+      else if (ship.Overheated) { badge.textContent = 'OVERHEAT!'; badge.className = 'status-pill c-red'; }
+      else if (ship.Fuel < d.constants.scanFuelCost) { badge.textContent = 'OUT OF FUEL'; badge.className = 'status-pill c-red'; }
+      else if (d.cargoFree === 0) { badge.textContent = 'CARGO FULL'; badge.className = 'status-pill c-red'; }
+      else if (t.RemainingMass === 0) { badge.textContent = 'ROCK DEPLETED'; badge.className = 'status-pill c-amber'; }
+      else { badge.textContent = 'ONLINE'; badge.className = 'status-pill c-green'; }
+
+      drawRockSVG(t.Class, t.SizeTier, t.RemainingMass === 0);
+      document.getElementById('t-id').textContent = t.Name;
+      document.getElementById('t-size').textContent = t.SizeTier;
+      document.getElementById('t-class').textContent = t.Class;
+      document.getElementById('t-mass').textContent = `${t.RemainingMass}/${t.MaxMass}t`;
+      document.getElementById('b-mass').style.width = `${t.MaxMass > 0 ? (t.RemainingMass / t.MaxMass) * 100 : 0}%`;
+      document.getElementById('t-comp').innerHTML = `${Math.round((1 - t.TitaniumChance) * 100)}% Iron / <span class="c-cyan">${Math.round(t.TitaniumChance * 100)}% Ti</span>`;
+
+      const ts = document.getElementById('t-status');
+      if (t.RemainingMass === 0) { ts.textContent = 'DEPLETED'; ts.className = 'c-red'; }
+      else if (t.RemainingMass <= t.MaxMass / 2) { ts.textContent = 'FRACTURED'; ts.className = 'c-amber'; }
+      else { ts.textContent = 'INTACT'; ts.className = 'c-green'; }
+
+      document.getElementById('s-fuel').textContent = `${ship.Fuel}/${ship.MaxFuel}`;
+      document.getElementById('b-fuel').style.width = `${(ship.Fuel / ship.MaxFuel) * 100}%`;
+      document.getElementById('b-fuel').style.background = ship.Fuel <= 20 ? 'var(--red)' : 'var(--green)';
+
+      document.getElementById('s-heat').textContent = ship.Overheated ? `LOCKED (${ship.Heat}%)` : `${ship.Heat}%`;
+      document.getElementById('b-heat').style.width = `${(ship.Heat / ship.MaxHeat) * 100}%`;
+      document.getElementById('b-heat').style.background = (ship.Overheated || ship.Heat >= 75) ? 'var(--red)' : (ship.Heat >= 45 ? 'var(--amber)' : 'var(--cyan)');
+
+      document.getElementById('s-hull').textContent = `${ship.Hull}/${ship.MaxHull}`;
+      document.getElementById('b-hull').style.width = `${(ship.Hull / ship.MaxHull) * 100}%`;
+      document.getElementById('b-hull').style.background = ship.Hull <= 30 ? 'var(--red)' : 'var(--green)';
+
+      document.getElementById('s-cargo').textContent = `${d.cargoUsed}/${ship.CargoCapacity}t`;
+      document.getElementById('b-cargo').style.width = `${(d.cargoUsed / ship.CargoCapacity) * 100}%`;
+
+      document.getElementById('c-val').textContent = `Est. ${d.cargoValue} cr`;
+      document.getElementById('o-iron').textContent = `${ship.Cargo.Iron || 0}t`;
+      document.getElementById('o-ti').textContent = `${ship.Cargo.Titanium || 0}t`;
+      document.getElementById('r-mined').textContent = `${s.TotalMined}t`;
+      document.getElementById('r-cleared').textContent = `${s.AsteroidsCleared}`;
+      document.getElementById('r-cool').textContent = `-${d.coolingRate}% / 500ms`;
+
+      document.getElementById('btn-mine').disabled = ship.Overheated || ship.Hull <= 0 || t.RemainingMass === 0 || d.cargoFree === 0;
+      document.getElementById('btn-scan').disabled = ship.Fuel < d.constants.scanFuelCost;
+
+      const logEl = document.getElementById('log-box');
+      logEl.innerHTML = (s.Log || []).map(styleLog).join('');
+      logEl.scrollTop = logEl.scrollHeight;
+
+      document.getElementById('station-list').innerHTML = d.stationOptions.map(o => `
+        <div class="m-row ${o.ready ? '' : 'disabled'}" onclick="if(${o.ready}){ sfx('cash'); act('${o.action}'); }">
+          <span class="c-amber">[${o.key}]</span>
+          <strong>${o.name}</strong>
+          <span>${o.detail}</span>
+          <span class="c-muted">${o.effect}</span>
+          <span class="${o.ready ? 'c-green' : 'c-muted'}" style="text-align:right">${o.costLabel}</span>
+        </div>
+      `).join('');
+      if (d.message) document.getElementById('station-msg').textContent = d.message;
+
+      document.getElementById('codex-body').innerHTML = `
+        <p class="c-amber"><strong>ASTEROID CLASSES</strong></p>
+        ${d.templates.map(c => `<div>• ${c.Class} — ${c.MinMass}-${c.MaxMass}t base mass, ${Math.round(c.TitaniumChance * 100)}% base Titanium</div>`).join('')}
+        <p class="c-amber" style="margin-top:12px"><strong>BODY SIZE TIERS</strong></p>
+        ${d.sizeTiers.map(sz => `<div>• ${sz.Name} — ${sz.MassMult.toFixed(1)}x mass, +${Math.round(sz.TitaniumBonus * 100)}% Titanium</div>`).join('')}
+        <p class="c-amber" style="margin-top:12px"><strong>RIG RULES</strong></p>
+        <div>• Scan [s]: -${d.constants.scanFuelCost} fuel, cools -${d.constants.scanCoolAmount}% heat</div>
+        <div>• Mine [Space]: +${d.constants.mineHeatCost}% heat/pulse; 100% triggers OVERHEAT (-${d.constants.overheatHullDamage} hull)</div>
+        <div>• Dock [d]: -${d.constants.dockFuelCost} fuel, cools drill, opens Station (&lt;${d.constants.dockFuelCost} fuel triggers ${d.constants.emergencyTowFee} cr Emergency Tow)</div>
+      `;
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === '?') { e.preventDefault(); toggleCodex(); return; }
+      if (e.key === 'Escape') { closeModals(); return; }
+      if (e.key === 'd') { if (modal === 'station') closeModals(); else openStation(); return; }
+      if (!modal) {
+        if (e.key === ' ' || e.key === 'm') { e.preventDefault(); fireMine(); }
+        if (e.key === 's') { doScan(); }
+      } else if (modal === 'station' && lastData) {
+        const idx = parseInt(e.key, 10) - 1;
+        if (idx >= 0 && idx < lastData.stationOptions.length && lastData.stationOptions[idx].ready) {
+          sfx('cash');
+          act(lastData.stationOptions[idx].action);
+        }
+      }
+    });
+
+    fetchState();
+    setInterval(fetchState, 500);
+  </script>
+</body>
+</html>

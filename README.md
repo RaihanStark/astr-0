@@ -4,8 +4,15 @@ A lean, extensible terminal-based asteroid and planetary mining game written in 
 
 ## Run
 
+**Terminal (TUI):**
 ```bash
 go run ./cmd/astr-0
+```
+
+**Web Dashboard (Browser / Mouse + Keyboard):**
+```bash
+go run ./cmd/astr-0-web
+# Open http://127.0.0.1:8080
 ```
 
 ## Test
@@ -24,7 +31,9 @@ go test ./...
 Progress auto-saves to your user config directory (`astr-0/save.json`) on dock, upgrade, and quit, and resumes automatically on next launch.
 
 ## Project Layout
-- `cmd/astr-0/` — Application entry point
+- `cmd/astr-0/` — Terminal TUI entry point
+- `cmd/astr-0-web/` — Local Web Dashboard entry point
 - `internal/game/` — Pure game state, data tables, and actions
 - `internal/ui/` — Bubble Tea model and Lip Gloss styling
+- `internal/web/` — Embedded HTML/CSS/JS dashboard and HTTP JSON API
 - `docs/DESIGN.md` — Living game design document & roadmap
