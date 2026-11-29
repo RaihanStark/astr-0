@@ -15,8 +15,8 @@ func TestNewStateDefaults(t *testing.T) {
 	if s.Ship.Credits != 0 {
 		t.Fatalf("expected 0 starting credits, got %d", s.Ship.Credits)
 	}
-	if s.Ship.Fuel != 100 || s.Ship.MaxFuel != 100 {
-		t.Fatalf("expected 100/100 starting fuel, got %d/%d", s.Ship.Fuel, s.Ship.MaxFuel)
+	if s.Ship.Fuel != 50 || s.Ship.MaxFuel != 50 {
+		t.Fatalf("expected 50/50 starting fuel, got %d/%d", s.Ship.Fuel, s.Ship.MaxFuel)
 	}
 	if s.Ship.Heat != 0 || s.Ship.MaxHeat != 100 || s.Ship.Overheated {
 		t.Fatalf("expected 0/100 cool starting heat, got %d/%d overheated=%v", s.Ship.Heat, s.Ship.MaxHeat, s.Ship.Overheated)
@@ -110,13 +110,13 @@ func TestCostFormulas(t *testing.T) {
 		t.Fatalf("DrillUpgradeCost(3) = %d, want 135", got)
 	}
 
-	if got := CargoUpgradeCost(10); got != 60 {
-		t.Fatalf("CargoUpgradeCost(10) = %d, want 60", got)
+	if got := CargoUpgradeCost(10); got != 90 {
+		t.Fatalf("CargoUpgradeCost(10) = %d, want 90", got)
 	}
-	if got := CargoUpgradeCost(15); got != 100 {
-		t.Fatalf("CargoUpgradeCost(15) = %d, want 100", got)
+	if got := CargoUpgradeCost(15); got != 160 {
+		t.Fatalf("CargoUpgradeCost(15) = %d, want 160", got)
 	}
-	if got := CargoUpgradeCost(5); got != 60 {
-		t.Fatalf("CargoUpgradeCost(5) = %d, want 60", got)
+	if got := CargoUpgradeCost(5); got != 90 {
+		t.Fatalf("CargoUpgradeCost(5) = %d, want 90", got)
 	}
 }

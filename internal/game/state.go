@@ -10,6 +10,8 @@ const maxLogEntries = 20
 // Ship represents the player's mining vessel.
 type Ship struct {
 	Credits       int
+	Debt          int
+	DebtDocksLeft int
 	Fuel          int
 	MaxFuel       int
 	Heat          int
@@ -64,6 +66,33 @@ func (s *Ship) CargoValue() int {
 	return total
 }
 
+// MiningMode represents the active state of the mining laser.
+type MiningMode string
+
+const (
+	ModeOff        MiningMode = "off"
+	ModeStandard   MiningMode = "standard"
+	ModeOvercharge MiningMode = "overcharge"
+)
+
+// ContractKind identifies the objective type of a corporate mining contract.
+type ContractKind string
+
+const (
+	ContractMineIron     ContractKind = "mine_iron"
+	ContractMineTitanium ContractKind = "mine_titanium"
+	ContractClearRocks   ContractKind = "clear_rocks"
+)
+
+// Contract represents an active mining mission with a bonus payout.
+type Contract struct {
+	Title         string
+	Kind          ContractKind
+	Target        int
+	Progress      int
+	RewardCredits int
+}
+
 // Asteroid represents the currently targeted mining body.
 type Asteroid struct {
 	Name           string
@@ -72,18 +101,24 @@ type Asteroid struct {
 	MaxMass        int
 	RemainingMass  int
 	TitaniumChance float64
+	RichVeinTicks  int
 }
 
 // State holds the complete game state for ASTR-0.
 type State struct {
 	SaveVersion      int
 	SectorName       string
+	Docked           bool
 	Ship             Ship
 	Target           *Asteroid
+	MiningMode       MiningMode
+	ActiveContract   *Contract
+	ContractBoard    []*Contract
 	Log              []string
 	TotalMined       int
 	AsteroidsCleared int
 	RockCount        int
+	ContractCount    int
 	rng              *rand.Rand
 }
 
@@ -96,10 +131,11 @@ func NewState(rng *rand.Rand) *State {
 	s := &State{
 		SaveVersion: CurrentSaveVersion,
 		SectorName:  "The Dust Ring",
+		MiningMode:  ModeOff,
 		Ship: Ship{
 			Credits:       0,
-			Fuel:          100,
-			MaxFuel:       100,
+			Fuel:          50,
+			MaxFuel:       50,
 			Heat:          0,
 			MaxHeat:       100,
 			Overheated:    false,
@@ -114,6 +150,7 @@ func NewState(rng *rand.Rand) *State {
 	}
 
 	s.Target = s.generateAsteroid()
+	s.ContractBoard = s.generateContractBoard()
 	s.AddLog("Rig ASTR-0 online in The Dust Ring.")
 	s.AddLog(fmt.Sprintf("Locked onto %s (%s).", s.Target.Name, s.Target.Class))
 	return s
@@ -167,4 +204,43 @@ func (s *State) pickSizeTier() AsteroidSizeTier {
 		}
 	}
 	return AsteroidSizeTiers[0]
+}
+
+func (s *State) generateContractBoard() []*Contract {
+	return []*Contract{
+		s.generateContractByKind(ContractMineIron),
+		s.generateContractByKind(ContractMineTitanium),
+		s.generateContractByKind(ContractClearRocks),
+	}
+}
+
+func (s *State) generateContractByKind(kind ContractKind) *Contract {
+	s.ContractCount++
+	scale := 1 + s.Ship.DrillLevel/2
+	switch kind {
+	case ContractMineIron:
+		target := (10 + s.rng.Intn(11)) * scale
+		return &Contract{
+			Title:         fmt.Sprintf("Contract #%02d: Extract %dt Iron", s.ContractCount, target),
+			Kind:          ContractMineIron,
+			Target:        target,
+			RewardCredits: target * 5,
+		}
+	case ContractMineTitanium:
+		target := (4 + s.rng.Intn(6)) * scale
+		return &Contract{
+			Title:         fmt.Sprintf("Contract #%02d: Extract %dt Titanium", s.ContractCount, target),
+			Kind:          ContractMineTitanium,
+			Target:        target,
+			RewardCredits: target * 12,
+		}
+	default:
+		target := 2 + s.rng.Intn(3)
+		return &Contract{
+			Title:         fmt.Sprintf("Contract #%02d: Clear %d Asteroids", s.ContractCount, target),
+			Kind:          ContractClearRocks,
+			Target:        target,
+			RewardCredits: target * 45 * scale,
+		}
+	}
 }

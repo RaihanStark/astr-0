@@ -70,17 +70,54 @@ func TestWebActionsAndValidation(t *testing.T) {
 	if rec := post("mine"); rec.Code != http.StatusOK || state.Ship.CargoUsed() != 1 {
 		t.Fatalf("mine failed: code=%d cargo=%d", rec.Code, state.Ship.CargoUsed())
 	}
-	if rec := post("scan"); rec.Code != http.StatusOK || state.Ship.Fuel != 100-game.ScanFuelCost {
+	if rec := post("mode_standard"); rec.Code != http.StatusOK || state.MiningMode != game.ModeStandard {
+		t.Fatalf("mode_standard failed: code=%d mode=%s", rec.Code, state.MiningMode)
+	}
+	if rec := post("mode_overcharge"); rec.Code != http.StatusOK || state.MiningMode != game.ModeOvercharge {
+		t.Fatalf("mode_overcharge failed: code=%d mode=%s", rec.Code, state.MiningMode)
+	}
+	if rec := post("mode_off"); rec.Code != http.StatusOK || state.MiningMode != game.ModeOff {
+		t.Fatalf("mode_off failed: code=%d mode=%s", rec.Code, state.MiningMode)
+	}
+	if rec := post("claim_contract"); rec.Code != http.StatusOK {
+		t.Fatalf("claim_contract failed: code=%d", rec.Code)
+	}
+	if rec := post("accept_contract"); rec.Code != http.StatusOK || state.ActiveContract == nil {
+		t.Fatalf("accept_contract failed: code=%d active=%+v", rec.Code, state.ActiveContract)
+	}
+	if rec := post("abandon_contract"); rec.Code != http.StatusOK || state.ActiveContract != nil {
+		t.Fatalf("abandon_contract failed: code=%d", rec.Code)
+	}
+	if rec := post("refresh_contracts"); rec.Code != http.StatusOK || len(state.ContractBoard) != 3 {
+		t.Fatalf("refresh_contracts failed: code=%d", rec.Code)
+	}
+	if rec := post("borrow_100"); rec.Code != http.StatusOK || state.Ship.Debt != 120 {
+		t.Fatalf("borrow_100 failed: code=%d debt=%d", rec.Code, state.Ship.Debt)
+	}
+	if rec := post("repay_50"); rec.Code != http.StatusOK || state.Ship.Debt != 70 {
+		t.Fatalf("repay_50 failed: code=%d debt=%d", rec.Code, state.Ship.Debt)
+	}
+	repayBody, _ := json.Marshal(map[string]any{"action": "repay", "amount": 20})
+	req := httptest.NewRequest(http.MethodPost, "/api/action", bytes.NewReader(repayBody))
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK || state.Ship.Debt != 50 {
+		t.Fatalf("custom repay failed: code=%d debt=%d", rec.Code, state.Ship.Debt)
+	}
+	if rec := post("scan"); rec.Code != http.StatusOK || state.Ship.Fuel != 50-game.ScanFuelCost {
 		t.Fatalf("scan failed: code=%d fuel=%d", rec.Code, state.Ship.Fuel)
 	}
-	if rec := post("arrive"); rec.Code != http.StatusOK || state.Ship.Fuel != 100-game.ScanFuelCost-game.DockFuelCost {
-		t.Fatalf("arrive failed: code=%d fuel=%d", rec.Code, state.Ship.Fuel)
+	if rec := post("arrive"); rec.Code != http.StatusOK || state.Ship.Fuel != 50-game.ScanFuelCost-game.DockFuelCost || !state.Docked {
+		t.Fatalf("arrive failed: code=%d fuel=%d docked=%v", rec.Code, state.Ship.Fuel, state.Docked)
+	}
+	if rec := post("undock"); rec.Code != http.StatusOK || state.Docked {
+		t.Fatalf("undock failed: code=%d docked=%v", rec.Code, state.Docked)
 	}
 	if rec := post("sell"); rec.Code != http.StatusOK || state.Ship.CargoUsed() != 0 || state.Ship.Credits == 0 {
 		t.Fatalf("sell failed: code=%d cargo=%d credits=%d", rec.Code, state.Ship.CargoUsed(), state.Ship.Credits)
 	}
 	state.Ship.Credits += 50
-	if rec := post("service"); rec.Code != http.StatusOK || state.Ship.Fuel != 100 {
+	if rec := post("service"); rec.Code != http.StatusOK || state.Ship.Fuel != 50 {
 		t.Fatalf("service failed: code=%d fuel=%d", rec.Code, state.Ship.Fuel)
 	}
 
@@ -90,7 +127,7 @@ func TestWebActionsAndValidation(t *testing.T) {
 			t.Fatalf("%s failed with status %d", upg, rec.Code)
 		}
 	}
-	if state.Ship.DrillLevel != 2 || state.Ship.CargoCapacity != 15 || state.Ship.HeatsinkLevel != 2 || state.Ship.MaxFuel != 125 {
+	if state.Ship.DrillLevel != 2 || state.Ship.CargoCapacity != 15 || state.Ship.HeatsinkLevel != 2 || state.Ship.MaxFuel != 75 {
 		t.Fatalf("unexpected ship after upgrades: %+v", state.Ship)
 	}
 

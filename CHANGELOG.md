@@ -4,6 +4,18 @@ All notable changes to **ASTR-0** will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.0] - 2026-11-30
+
+### Added
+- **Toggle Mining & Overcharge:** Replaced manual single-click mining with continuous `Standard` (`2` fuel/sec, `+10%` heat/sec) and `Overcharge` (`2x` output, `4` fuel/sec, `+35%` heat/sec) laser modes, plus live `Rich Vein` surges.
+- **Corporate Contracts Board:** Added a rotating 3-contract mission board (`Contracts` tab) with `mine_iron`, `mine_titanium`, and `clear_rocks` objectives, progress tracking, bonus credit payouts, abandon, and board refresh.
+- **Orbital Bank & Debt System:** Added voluntary loans (`100 cr` / `250 cr`, `+20%` origination fee, `500 cr` debt cap), `10%` interest per dock, a `5`-dock grace period before Repo Seizure (impounds cargo and downgrades highest rig module `> Lv.1`), and custom slider / numeric-input + `Max` debt repayment in the Orbital Station UI.
+- **Persistent Ship Position (`Docked`):** Saved `Docked` status in backend `State` (`save.json`) with `arrive` / `undock` actions so refreshes and cross-browser sessions preserve whether the rig is at the Orbital Station or Mining Bridge, and viewing `Contracts` or `Field Guide` no longer undocks the ship.
+
+### Changed
+- **Hardcore Emergency Tow & Overheat Rebalance:** Increased `OverheatHullDamage` to `25`, set Emergency Tow to `50 cr` max (`+15` fuel, `+25` hull patch, `30%` cargo impounded) with automatic Orbital Bank bailout debt when credits are insufficient.
+- **Save Migration v4:** Incremented `CurrentSaveVersion` to `4` in `internal/game/save.go`.
+
 ## [0.3.1] - 2026-11-29
 
 ### Changed

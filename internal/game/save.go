@@ -9,7 +9,7 @@ import (
 )
 
 // CurrentSaveVersion is incremented whenever save schema changes require migration.
-const CurrentSaveVersion = 2
+const CurrentSaveVersion = 4
 
 // DefaultSavePath returns the default user-config save file path for ASTR-0.
 func DefaultSavePath() (string, error) {
@@ -59,6 +59,7 @@ func LoadState(path string, rng *rand.Rand) (*State, error) {
 	if s.Target == nil {
 		s.Target = s.generateAsteroid()
 	}
+	s.MiningMode = ModeOff
 	s.migrate()
 	return &s, nil
 }
@@ -66,8 +67,8 @@ func LoadState(path string, rng *rand.Rand) (*State, error) {
 func (s *State) migrate() {
 	if s.SaveVersion < 1 {
 		if s.Ship.MaxFuel == 0 {
-			s.Ship.MaxFuel = 100
-			s.Ship.Fuel = 100
+			s.Ship.MaxFuel = 50
+			s.Ship.Fuel = 50
 		}
 		if s.Ship.MaxHeat == 0 {
 			s.Ship.MaxHeat = 100
@@ -92,6 +93,18 @@ func (s *State) migrate() {
 			s.Target.SizeTier = "Fragment"
 		}
 		s.SaveVersion = 2
+	}
+	if s.SaveVersion < 3 {
+		if len(s.ContractBoard) == 0 {
+			s.ContractBoard = s.generateContractBoard()
+		}
+		s.SaveVersion = 3
+	}
+	if s.SaveVersion < 4 {
+		if s.Ship.Debt > 0 && s.Ship.DebtDocksLeft <= 0 {
+			s.Ship.DebtDocksLeft = LoanGraceDocks
+		}
+		s.SaveVersion = 4
 	}
 }
 

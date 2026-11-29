@@ -60,46 +60,65 @@ const (
 	// FuelPricePerUnit is the credit cost per unit of fuel at the orbital station.
 	FuelPricePerUnit = 1
 	// EmergencyTowFee is the maximum credit fee for towing & refueling from low/zero fuel.
-	EmergencyTowFee = 25
-	// EmergencyFuelGrant is the fuel granted by an emergency tow (enough to undock and scan, not a full tank).
-	EmergencyFuelGrant = 25
+	EmergencyTowFee = 50
+	// EmergencyFuelGrant is the fuel granted by an emergency tow (barely enough to undock and mine).
+	EmergencyFuelGrant = 15
+	// EmergencyHullGrant is the hull patched by an emergency hull recovery.
+	EmergencyHullGrant = 25
+	// EmergencyCargoImpoundRate is the fraction of cargo confiscated during an emergency tow.
+	EmergencyCargoImpoundRate = 0.30
 
-	// MineHeatCost is the drill heat generated per mining pulse.
-	MineHeatCost = 15
+	// MaxLoanDebt is the maximum debt allowed for voluntary bank loans.
+	MaxLoanDebt = 500
+	// LoanOriginationRate is the 20% fee added when taking a loan or emergency bailout.
+	LoanOriginationRate = 0.20
+	// DockInterestRate is the 10% interest compounded on unpaid debt each time you dock.
+	DockInterestRate = 0.10
+	// LoanGraceDocks is the number of docks allowed before overdue debt triggers repo seizure.
+	LoanGraceDocks = 5
+
+	// MineHeatCost is the base drill heat generated per standard mining pulse.
+	MineHeatCost = 10
+	// OverchargeHeatCost is the base drill heat generated per overcharge mining second.
+	OverchargeHeatCost = 35
+	// StandardFuelPerSec is fuel burned per second in standard mining mode.
+	StandardFuelPerSec = 2
+	// OverchargeFuelPerSec is fuel burned per second in overcharge mining mode.
+	OverchargeFuelPerSec = 4
 	// PassiveCoolPerTick is the heat dissipated on each 500ms cooling tick.
 	PassiveCoolPerTick = 10
 	// ScanCoolAmount is passive heat dissipated while traveling to a scanned rock.
 	ScanCoolAmount = 10
 	// OverheatHullDamage is hull damage taken when the drill overheats.
-	OverheatHullDamage = 15
+	OverheatHullDamage = 25
 	// HullRepairPricePerUnit is the credit cost per unit of hull repaired at station.
 	HullRepairPricePerUnit = 2
 )
 
-func expCost(base, tier int) int {
+func expCost(base, tier int, mult float64) int {
 	if tier < 0 {
 		tier = 0
 	}
-	raw := float64(base) * math.Pow(1.65, float64(tier))
+	raw := float64(base) * math.Pow(mult, float64(tier))
 	return int(math.Round(raw/5.0)) * 5
 }
 
 // DrillUpgradeCost returns the credit cost to upgrade from the given level.
 func DrillUpgradeCost(currentLevel int) int {
-	return expCost(50, currentLevel-1)
+	return expCost(50, currentLevel-1, 1.65)
 }
 
 // CargoUpgradeCost returns the credit cost to expand cargo capacity by +5t.
 func CargoUpgradeCost(currentCapacity int) int {
-	return expCost(60, (currentCapacity-10)/5)
+	return expCost(90, (currentCapacity-10)/5, 1.75)
 }
 
 // HeatsinkUpgradeCost returns the credit cost to upgrade the heatsink from the given level.
 func HeatsinkUpgradeCost(currentLevel int) int {
-	return expCost(75, currentLevel-1)
+	return expCost(75, currentLevel-1, 1.65)
 }
 
 // FuelTankUpgradeCost returns the credit cost to expand fuel capacity by +25.
 func FuelTankUpgradeCost(currentMaxFuel int) int {
-	return expCost(80, (currentMaxFuel-100)/25)
+	return expCost(80, (currentMaxFuel-50)/25, 1.65)
 }

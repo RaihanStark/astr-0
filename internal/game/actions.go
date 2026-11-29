@@ -2,8 +2,190 @@ package game
 
 import (
 	"fmt"
+	"math"
 	"strings"
 )
+
+// SetMiningMode switches the active mining laser between off, standard, and overcharge.
+func (s *State) SetMiningMode(mode MiningMode) string {
+	if mode == ModeOff {
+		if s.MiningMode == ModeOff {
+			return "Laser is already offline."
+		}
+		s.MiningMode = ModeOff
+		msg := "Mining laser disengaged."
+		s.AddLog(msg)
+		return msg
+	}
+
+	if s.Ship.Hull <= 0 {
+		s.MiningMode = ModeOff
+		msg := "Hull critical! Dock at Orbital Station to repair."
+		s.AddLog(msg)
+		return msg
+	}
+	if s.Ship.Overheated {
+		s.MiningMode = ModeOff
+		msg := fmt.Sprintf("Drill overheated (%d%%)! Wait for cooling or dock at station.", s.Ship.Heat)
+		s.AddLog(msg)
+		return msg
+	}
+	if s.Target == nil || s.Target.RemainingMass <= 0 {
+		s.MiningMode = ModeOff
+		msg := "Target asteroid depleted. Scan a new rock."
+		s.AddLog(msg)
+		return msg
+	}
+	if s.Ship.CargoFree() <= 0 {
+		s.MiningMode = ModeOff
+		msg := "Cargo bay full! Dock at Orbital Station to sell."
+		s.AddLog(msg)
+		return msg
+	}
+	fuelNeed := StandardFuelPerSec
+	if mode == ModeOvercharge {
+		fuelNeed = OverchargeFuelPerSec
+	}
+	if s.Ship.Fuel < fuelNeed {
+		s.MiningMode = ModeOff
+		msg := "Out of fuel! Dock at Orbital Station to refuel."
+		s.AddLog(msg)
+		return msg
+	}
+
+	s.MiningMode = mode
+	msg := "Laser engaged: STANDARD mode."
+	if mode == ModeOvercharge {
+		msg = "Laser engaged: OVERCHARGE mode (2x yield, high heat)."
+	}
+	s.AddLog(msg)
+	return msg
+}
+
+// MineTick executes one 1-second mining cycle when MiningMode is active.
+func (s *State) MineTick() bool {
+	if s.MiningMode == ModeOff {
+		return false
+	}
+	if s.Ship.Hull <= 0 || s.Ship.Overheated || s.Target == nil || s.Target.RemainingMass <= 0 || s.Ship.CargoFree() <= 0 {
+		s.MiningMode = ModeOff
+		return false
+	}
+
+	fuelCost := StandardFuelPerSec
+	heatCost := MineHeatCost - (s.Ship.HeatsinkLevel - 1)
+	if heatCost < 4 {
+		heatCost = 4
+	}
+	yieldMult := 1
+	tiBonus := 0.0
+	if s.MiningMode == ModeOvercharge {
+		fuelCost = OverchargeFuelPerSec
+		heatCost = OverchargeHeatCost - (s.Ship.HeatsinkLevel-1)*2
+		if heatCost < 10 {
+			heatCost = 10
+		}
+		yieldMult = 2
+		tiBonus = 0.15
+	}
+
+	if s.Ship.Fuel < fuelCost {
+		s.MiningMode = ModeOff
+		s.AddLog("Out of fuel! Laser disengaged.")
+		return true
+	}
+	s.Ship.Fuel -= fuelCost
+
+	s.extractFromTarget(s.Ship.DrillPower()*yieldMult, tiBonus, heatCost)
+
+	// Live rock events during active mining
+	if s.Target != nil && s.Target.RemainingMass > 0 && !s.Ship.Overheated {
+		roll := s.rng.Float64()
+		if s.Target.RichVeinTicks == 0 && roll < 0.10 {
+			s.Target.RichVeinTicks = 3
+			s.AddLog("EVENT: Rich Titanium vein exposed! (100% Ti for 3s)")
+		} else if s.MiningMode == ModeOvercharge && roll > 0.75 {
+			s.Ship.Hull -= 15
+			if s.Ship.Hull < 0 {
+				s.Ship.Hull = 0
+			}
+			s.Ship.Heat += 20
+			if s.Ship.Heat >= s.Ship.MaxHeat {
+				s.Ship.Heat = s.Ship.MaxHeat
+				s.Ship.Overheated = true
+				s.MiningMode = ModeOff
+			}
+			s.AddLog("HAZARD: Gas pocket blowout! (-15 hull, +20% heat)")
+		} else if s.MiningMode == ModeStandard && roll > 0.96 {
+			s.Ship.Hull -= 5
+			if s.Ship.Hull < 0 {
+				s.Ship.Hull = 0
+			}
+			s.AddLog("HAZARD: Micrometeorite impact! (-5 hull)")
+		}
+	}
+
+	if s.Ship.CargoFree() <= 0 || s.Target.RemainingMass <= 0 || s.Ship.Overheated || s.Ship.Hull <= 0 {
+		s.MiningMode = ModeOff
+	}
+	return true
+}
+
+// AcceptContract assigns the chosen contract from ContractBoard as ActiveContract.
+func (s *State) AcceptContract(index int) string {
+	if s.ActiveContract != nil {
+		msg := "Already have an active contract. Complete or abandon it first."
+		s.AddLog(msg)
+		return msg
+	}
+	if index < 0 || index >= len(s.ContractBoard) {
+		msg := "Invalid contract selection."
+		s.AddLog(msg)
+		return msg
+	}
+	chosen := s.ContractBoard[index]
+	s.ActiveContract = chosen
+	s.ContractBoard = append(s.ContractBoard[:index], s.ContractBoard[index+1:]...)
+	msg := fmt.Sprintf("Accepted %s.", chosen.Title)
+	s.AddLog(msg)
+	return msg
+}
+
+// AbandonContract cancels the current ActiveContract without reward.
+func (s *State) AbandonContract() string {
+	if s.ActiveContract == nil {
+		return "No active contract to abandon."
+	}
+	title := s.ActiveContract.Title
+	s.ActiveContract = nil
+	msg := fmt.Sprintf("Abandoned %s.", title)
+	s.AddLog(msg)
+	return msg
+}
+
+// RefreshContractBoard generates 3 fresh corporate contracts on the board.
+func (s *State) RefreshContractBoard() string {
+	s.ContractBoard = s.generateContractBoard()
+	msg := "Refreshed corporate contract board."
+	s.AddLog(msg)
+	return msg
+}
+
+// ClaimContract awards the active contract's bonus credits and clears ActiveContract.
+func (s *State) ClaimContract() string {
+	if s.ActiveContract == nil || s.ActiveContract.Progress < s.ActiveContract.Target {
+		msg := "Contract not yet complete."
+		s.AddLog(msg)
+		return msg
+	}
+	reward := s.ActiveContract.RewardCredits
+	title := s.ActiveContract.Title
+	s.Ship.Credits += reward
+	s.ActiveContract = nil
+	s.ContractBoard = s.generateContractBoard()
+	s.AddLog(fmt.Sprintf("Contract complete (%s)! +%d cr", title, reward))
+	return fmt.Sprintf("Claimed +%d cr!", reward)
+}
 
 // Mine extracts ore from the current asteroid up to drill power, remaining mass, and free cargo.
 func (s *State) Mine() string {
@@ -30,7 +212,12 @@ func (s *State) Mine() string {
 		return msg
 	}
 
-	extracted := s.Ship.DrillPower()
+	return s.extractFromTarget(s.Ship.DrillPower(), 0, MineHeatCost)
+}
+
+func (s *State) extractFromTarget(power int, tiBonus float64, heatCost int) string {
+	free := s.Ship.CargoFree()
+	extracted := power
 	if extracted > s.Target.RemainingMass {
 		extracted = s.Target.RemainingMass
 	}
@@ -38,10 +225,19 @@ func (s *State) Mine() string {
 		extracted = free
 	}
 
+	tiChance := s.Target.TitaniumChance + tiBonus
+	if s.Target.RichVeinTicks > 0 {
+		tiChance = 1.0
+		s.Target.RichVeinTicks--
+	}
+	if tiChance > 1.0 {
+		tiChance = 1.0
+	}
+
 	ironCount := 0
 	titaniumCount := 0
 	for i := 0; i < extracted; i++ {
-		if s.rng.Float64() < s.Target.TitaniumChance {
+		if s.rng.Float64() < tiChance {
 			s.Ship.Cargo[OreTitanium]++
 			titaniumCount++
 		} else {
@@ -52,6 +248,15 @@ func (s *State) Mine() string {
 
 	s.Target.RemainingMass -= extracted
 	s.TotalMined += extracted
+
+	if s.ActiveContract != nil {
+		switch s.ActiveContract.Kind {
+		case ContractMineIron:
+			s.ActiveContract.Progress += ironCount
+		case ContractMineTitanium:
+			s.ActiveContract.Progress += titaniumCount
+		}
+	}
 
 	var msg string
 	switch {
@@ -66,13 +271,17 @@ func (s *State) Mine() string {
 
 	if s.Target.RemainingMass == 0 {
 		s.AsteroidsCleared++
+		if s.ActiveContract != nil && s.ActiveContract.Kind == ContractClearRocks {
+			s.ActiveContract.Progress++
+		}
 		s.AddLog(fmt.Sprintf("%s depleted! Scan a new rock.", s.Target.Name))
 	}
 
-	s.Ship.Heat += MineHeatCost
+	s.Ship.Heat += heatCost
 	if s.Ship.Heat >= s.Ship.MaxHeat {
 		s.Ship.Heat = s.Ship.MaxHeat
 		s.Ship.Overheated = true
+		s.MiningMode = ModeOff
 		s.Ship.Hull -= OverheatHullDamage
 		if s.Ship.Hull < 0 {
 			s.Ship.Hull = 0
@@ -83,8 +292,11 @@ func (s *State) Mine() string {
 	return msg
 }
 
-// TickCool passively cools the drill each tick and clears overheat once at 0%.
+// TickCool passively cools the drill each tick when the laser is off and clears overheat once at 0%.
 func (s *State) TickCool() bool {
+	if s.MiningMode != ModeOff {
+		return false
+	}
 	if s.Ship.Heat == 0 && !s.Ship.Overheated {
 		return false
 	}
@@ -109,6 +321,7 @@ func (s *State) Scan() string {
 		return msg
 	}
 
+	s.MiningMode = ModeOff
 	s.Ship.Fuel -= ScanFuelCost
 	if !s.Ship.Overheated && s.Ship.Heat > 0 {
 		s.Ship.Heat -= ScanCoolAmount
@@ -122,20 +335,41 @@ func (s *State) Scan() string {
 	return msg
 }
 
-// ArriveAtStation burns dock fuel (or triggers emergency tow if < DockFuelCost), cools the drill, and patches 0 hull.
+// ArriveAtStation disengages laser, applies debt interest/repo, burns dock fuel (or emergency tow), cools drill, and patches 0 hull.
 func (s *State) ArriveAtStation() string {
+	s.Docked = true
+	s.MiningMode = ModeOff
 	var parts []string
+
+	if s.Ship.Debt > 0 {
+		interest := int(math.Ceil(float64(s.Ship.Debt) * DockInterestRate))
+		if interest < 5 {
+			interest = 5
+		}
+		s.Ship.Debt += interest
+		s.Ship.DebtDocksLeft--
+		parts = append(parts, fmt.Sprintf("Debt +%d cr interest", interest))
+
+		if s.Ship.DebtDocksLeft <= 0 {
+			seizedMsg := s.seizeOverdueDebt()
+			parts = append(parts, seizedMsg)
+		}
+	}
+
 	if s.Ship.Fuel < DockFuelCost {
 		s.Ship.Fuel = 0
-		if msg := s.serviceResource(&s.Ship.Fuel, EmergencyFuelGrant, FuelPricePerUnit, EmergencyTowFee, "Refueled", "Emergency tow (+25 fuel)", "refuel"); msg != "" {
+		if msg := s.serviceResource(&s.Ship.Fuel, EmergencyFuelGrant, FuelPricePerUnit, EmergencyTowFee, "Refueled", fmt.Sprintf("Emergency tow (+%d fuel)", EmergencyFuelGrant), "refuel"); msg != "" {
 			parts = append(parts, msg)
+		}
+		if impounded := s.impoundCargo(EmergencyCargoImpoundRate); impounded > 0 {
+			parts = append(parts, fmt.Sprintf("Impounded -%dt cargo", impounded))
 		}
 	} else {
 		s.Ship.Fuel -= DockFuelCost
 		parts = append(parts, fmt.Sprintf("-%d fuel", DockFuelCost))
 	}
 	if s.Ship.Hull == 0 {
-		if msg := s.serviceResource(&s.Ship.Hull, s.Ship.MaxHull, HullRepairPricePerUnit, EmergencyTowFee, "Repaired hull", "Emergency hull patch", "repair"); msg != "" {
+		if msg := s.serviceResource(&s.Ship.Hull, EmergencyHullGrant, HullRepairPricePerUnit, EmergencyTowFee, "Repaired hull", fmt.Sprintf("Emergency hull patch (+%d hull)", EmergencyHullGrant), "repair"); msg != "" {
 			parts = append(parts, msg)
 		}
 	}
@@ -145,6 +379,14 @@ func (s *State) ArriveAtStation() string {
 		parts = append(parts, "Drill cooled")
 	}
 	msg := "Docked at Orbital Station (" + strings.Join(parts, " | ") + ")."
+	s.AddLog(msg)
+	return msg
+}
+
+// UndockFromStation leaves the Orbital Station and returns the rig to the mining sector.
+func (s *State) UndockFromStation() string {
+	s.Docked = false
+	msg := "Undocked from Orbital Station."
 	s.AddLog(msg)
 	return msg
 }
@@ -236,6 +478,37 @@ func (s *State) DockAndSell() string {
 	return msg
 }
 
+func (s *State) impoundCargo(rate float64) int {
+	total := s.Ship.CargoUsed()
+	if total <= 0 {
+		return 0
+	}
+	toRemove := int(float64(total)*rate + 0.999) // ceil
+	if toRemove < 1 {
+		toRemove = 1
+	}
+	removed := 0
+	for _, ore := range []OreType{OreTitanium, OreIron} {
+		if removed >= toRemove {
+			break
+		}
+		have := s.Ship.Cargo[ore]
+		if have <= 0 {
+			continue
+		}
+		take := toRemove - removed
+		if take > have {
+			take = have
+		}
+		s.Ship.Cargo[ore] -= take
+		if s.Ship.Cargo[ore] == 0 {
+			delete(s.Ship.Cargo, ore)
+		}
+		removed += take
+	}
+	return removed
+}
+
 func (s *State) serviceResource(current *int, max, unitPrice, emergencyFee int, actionLabel, emergencyLabel, verb string) string {
 	needed := max - *current
 	if needed <= 0 {
@@ -243,14 +516,24 @@ func (s *State) serviceResource(current *int, max, unitPrice, emergencyFee int, 
 	}
 	if *current == 0 {
 		fee := emergencyFee
+		paid := fee
 		if s.Ship.Credits < fee {
-			fee = s.Ship.Credits
+			paid = s.Ship.Credits
+			unpaid := fee - paid
+			bailoutDebt := int(math.Ceil(float64(unpaid) * (1.0 + LoanOriginationRate)))
+			if s.Ship.Debt == 0 {
+				s.Ship.DebtDocksLeft = LoanGraceDocks
+			}
+			s.Ship.Debt += bailoutDebt
 		}
-		s.Ship.Credits -= fee
+		s.Ship.Credits -= paid
 		if max > *current {
 			*current = max
 		}
-		return fmt.Sprintf("%s (-%d cr)", emergencyLabel, fee)
+		if paid < fee {
+			return fmt.Sprintf("%s (-%d cr, +%d debt)", emergencyLabel, paid, int(math.Ceil(float64(fee-paid)*(1.0+LoanOriginationRate))))
+		}
+		return fmt.Sprintf("%s (-%d cr)", emergencyLabel, paid)
 	}
 	affordable := s.Ship.Credits / unitPrice
 	bought := needed
@@ -332,4 +615,106 @@ func (s *State) UpgradeFuelTank() string {
 	msg := fmt.Sprintf("Expanded Fuel Tank to %d (-%d cr).", s.Ship.MaxFuel, cost)
 	s.AddLog(msg)
 	return msg
+}
+
+// BorrowLoan issues a bank loan with 20% origination interest up to MaxLoanDebt.
+func (s *State) BorrowLoan(amount int) string {
+	if amount <= 0 {
+		return "Invalid loan amount."
+	}
+	debtAdded := int(math.Ceil(float64(amount) * (1.0 + LoanOriginationRate)))
+	if s.Ship.Debt+debtAdded > MaxLoanDebt {
+		msg := fmt.Sprintf("Loan denied: exceeds %d cr credit limit.", MaxLoanDebt)
+		s.AddLog(msg)
+		return msg
+	}
+	if s.Ship.Debt == 0 {
+		s.Ship.DebtDocksLeft = LoanGraceDocks
+	}
+	s.Ship.Credits += amount
+	s.Ship.Debt += debtAdded
+	msg := fmt.Sprintf("Bank loan approved: +%d cr (+%d cr debt, %d docks).", amount, debtAdded, s.Ship.DebtDocksLeft)
+	s.AddLog(msg)
+	return msg
+}
+
+// RepayDebt pays off up to amount (or full debt if amount <= 0) from Credits.
+func (s *State) RepayDebt(amount int) string {
+	if s.Ship.Debt <= 0 {
+		msg := "No outstanding bank debt."
+		s.AddLog(msg)
+		return msg
+	}
+	if s.Ship.Credits <= 0 {
+		msg := "Insufficient credits to repay debt."
+		s.AddLog(msg)
+		return msg
+	}
+
+	pay := amount
+	if pay <= 0 || pay > s.Ship.Debt {
+		pay = s.Ship.Debt
+	}
+	if pay > s.Ship.Credits {
+		pay = s.Ship.Credits
+	}
+
+	s.Ship.Credits -= pay
+	s.Ship.Debt -= pay
+	if s.Ship.Debt == 0 {
+		s.Ship.DebtDocksLeft = 0
+		msg := fmt.Sprintf("Repaid -%d cr! Bank debt cleared.", pay)
+		s.AddLog(msg)
+		return msg
+	}
+	msg := fmt.Sprintf("Repaid -%d cr (%d cr debt remaining).", pay, s.Ship.Debt)
+	s.AddLog(msg)
+	return msg
+}
+
+func (s *State) seizeOverdueDebt() string {
+	seizedCredits := s.Ship.Credits
+	if seizedCredits > s.Ship.Debt {
+		seizedCredits = s.Ship.Debt
+	}
+	s.Ship.Credits -= seizedCredits
+	s.Ship.Debt -= seizedCredits
+
+	repoItem := ""
+	if s.Ship.Debt > 0 {
+		switch {
+		case s.Ship.CargoCapacity > 10:
+			s.Ship.CargoCapacity -= 5
+			repoItem = "Cargo Bay -5t"
+		case s.Ship.DrillLevel > 1:
+			s.Ship.DrillLevel--
+			repoItem = "Laser Drill -1 Lv"
+		case s.Ship.MaxFuel > 50:
+			s.Ship.MaxFuel -= 25
+			if s.Ship.Fuel > s.Ship.MaxFuel {
+				s.Ship.Fuel = s.Ship.MaxFuel
+			}
+			repoItem = "Fuel Tank -25"
+		case s.Ship.HeatsinkLevel > 1:
+			s.Ship.HeatsinkLevel--
+			repoItem = "Heatsink -1 Lv"
+		}
+		if repoItem != "" {
+			s.Ship.Debt -= 50
+			if s.Ship.Debt < 0 {
+				s.Ship.Debt = 0
+			}
+		}
+	}
+
+	if s.Ship.Debt > 0 {
+		s.Ship.DebtDocksLeft = 3
+	} else {
+		s.Ship.DebtDocksLeft = 0
+	}
+
+	if repoItem != "" {
+		return fmt.Sprintf("REPO SEIZURE: -%d cr & %s", seizedCredits, repoItem)
+	}
+	return fmt.Sprintf("DEBT SEIZURE: -%d cr", seizedCredits)
 }

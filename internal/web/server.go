@@ -45,13 +45,18 @@ func (s *Server) Stop() {
 func (s *Server) coolLoop() {
 	ticker := time.NewTicker(500 * time.Millisecond)
 	defer ticker.Stop()
+	tickCount := 0
 	for {
 		select {
 		case <-s.stopCh:
 			return
 		case <-ticker.C:
+			tickCount++
 			s.mu.Lock()
 			s.state.TickCool()
+			if tickCount%2 == 0 {
+				s.state.MineTick()
+			}
 			s.mu.Unlock()
 		}
 	}
@@ -78,6 +83,8 @@ func (s *Server) handleGetState(w http.ResponseWriter, r *http.Request) {
 
 type actionRequest struct {
 	Action string `json:"action"`
+	Index  int    `json:"index"`
+	Amount int    `json:"amount"`
 }
 
 func (s *Server) handleAction(w http.ResponseWriter, r *http.Request) {
@@ -93,10 +100,46 @@ func (s *Server) handleAction(w http.ResponseWriter, r *http.Request) {
 	switch req.Action {
 	case "mine":
 		msg = s.state.Mine()
+	case "mode_off":
+		msg = s.state.SetMiningMode(game.ModeOff)
+	case "mode_standard":
+		msg = s.state.SetMiningMode(game.ModeStandard)
+	case "mode_overcharge":
+		msg = s.state.SetMiningMode(game.ModeOvercharge)
+	case "claim_contract":
+		msg = s.state.ClaimContract()
+		shouldSave = true
+	case "accept_contract":
+		msg = s.state.AcceptContract(req.Index)
+		shouldSave = true
+	case "abandon_contract":
+		msg = s.state.AbandonContract()
+		shouldSave = true
+	case "refresh_contracts":
+		msg = s.state.RefreshContractBoard()
+		shouldSave = true
+	case "borrow_100":
+		msg = s.state.BorrowLoan(100)
+		shouldSave = true
+	case "borrow_250":
+		msg = s.state.BorrowLoan(250)
+		shouldSave = true
+	case "repay":
+		msg = s.state.RepayDebt(req.Amount)
+		shouldSave = true
+	case "repay_50":
+		msg = s.state.RepayDebt(50)
+		shouldSave = true
+	case "repay_all":
+		msg = s.state.RepayDebt(0)
+		shouldSave = true
 	case "scan":
 		msg = s.state.Scan()
 	case "arrive":
 		msg = s.state.ArriveAtStation()
+		shouldSave = true
+	case "undock":
+		msg = s.state.UndockFromStation()
 		shouldSave = true
 	case "sell":
 		msg = s.state.SellCargo()
@@ -147,9 +190,13 @@ type constantsDTO struct {
 	FuelPricePerUnit   int `json:"fuelPricePerUnit"`
 	EmergencyTowFee    int `json:"emergencyTowFee"`
 	MineHeatCost       int `json:"mineHeatCost"`
+	OverchargeHeatCost int `json:"overchargeHeatCost"`
+	StandardFuelPerSec int `json:"standardFuelPerSec"`
+	OverchargeFuelPerSec int `json:"overchargeFuelPerSec"`
 	PassiveCoolPerTick int `json:"passiveCoolPerTick"`
 	ScanCoolAmount     int `json:"scanCoolAmount"`
 	OverheatHullDamage int `json:"overheatHullDamage"`
+	MaxLoanDebt        int `json:"maxLoanDebt"`
 }
 
 type stateSnapshot struct {
@@ -231,14 +278,18 @@ func (s *Server) snapshot(msg string) stateSnapshot {
 		Templates:   game.AsteroidTemplates,
 		SizeTiers:   game.AsteroidSizeTiers,
 		Constants: constantsDTO{
-			ScanFuelCost:       game.ScanFuelCost,
-			DockFuelCost:       game.DockFuelCost,
-			FuelPricePerUnit:   game.FuelPricePerUnit,
-			EmergencyTowFee:    game.EmergencyTowFee,
-			MineHeatCost:       game.MineHeatCost,
-			PassiveCoolPerTick: game.PassiveCoolPerTick,
-			ScanCoolAmount:     game.ScanCoolAmount,
-			OverheatHullDamage: game.OverheatHullDamage,
+			ScanFuelCost:         game.ScanFuelCost,
+			DockFuelCost:         game.DockFuelCost,
+			FuelPricePerUnit:     game.FuelPricePerUnit,
+			EmergencyTowFee:      game.EmergencyTowFee,
+			MineHeatCost:         game.MineHeatCost,
+			OverchargeHeatCost:   game.OverchargeHeatCost,
+			StandardFuelPerSec:   game.StandardFuelPerSec,
+			OverchargeFuelPerSec: game.OverchargeFuelPerSec,
+			PassiveCoolPerTick:   game.PassiveCoolPerTick,
+			ScanCoolAmount:       game.ScanCoolAmount,
+			OverheatHullDamage:   game.OverheatHullDamage,
+			MaxLoanDebt:          game.MaxLoanDebt,
 		},
 		StationOptions: opts,
 	}

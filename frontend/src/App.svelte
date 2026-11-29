@@ -2,34 +2,50 @@
   import { onMount } from 'svelte';
   import GameIcon from './components/GameIcon.svelte';
   import Bridge from './components/Bridge.svelte';
+  import Contracts from './components/Contracts.svelte';
   import Station from './components/Station.svelte';
   import Codex from './components/Codex.svelte';
   import ironIcon from './assets/icons/iron_ore.jpg';
   import titaniumIcon from './assets/icons/titanium_ore.jpg';
 
-  let view = $state('bridge'); // 'bridge' | 'station' | 'codex'
+  let view = $state(''); // 'bridge' | 'contracts' | 'station' | 'codex'
   let data = $state(null);
   let dismissedAlert = $state('');
   let showDockConfirm = $state(false);
 
+  const shipPosition = $derived(data?.state?.Docked ? 'station' : 'bridge');
+
   async function fetchState() {
     const res = await fetch('/api/state');
-    data = await res.json();
+    const next = await res.json();
+    data = next;
+    if (!view) {
+      view = next.state.Docked ? 'station' : 'bridge';
+    }
   }
 
-  async function act(action) {
+  async function act(action, extra = {}) {
     const res = await fetch('/api/action', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action })
+      body: JSON.stringify({ action, ...extra })
     });
     data = await res.json();
   }
 
-  function openStation() {
-    if (view !== 'station') {
-      showDockConfirm = true;
+  async function goToBridge() {
+    if (data?.state?.Docked) {
+      await act('undock');
     }
+    view = 'bridge';
+  }
+
+  function openStation() {
+    if (data?.state?.Docked) {
+      view = 'station';
+      return;
+    }
+    showDockConfirm = true;
   }
 
   async function confirmDock() {
@@ -46,6 +62,7 @@
 
   const titles = {
     bridge: 'Mining Bridge',
+    contracts: 'Corporate Contracts',
     station: 'Orbital Station',
     codex: 'Field Guide & Codex'
   };
@@ -55,6 +72,8 @@
     const t = d.state.Target;
     if (ship.Hull <= 0) return { text: 'HULL CRITICAL', cls: 'bg-red' };
     if (ship.Overheated) return { text: 'OVERHEAT!', cls: 'bg-red' };
+    if (d.state.MiningMode === 'overcharge') return { text: 'OVERCHARGING', cls: 'bg-red' };
+    if (d.state.MiningMode === 'standard') return { text: 'MINING', cls: 'bg-green' };
     if (ship.Fuel < d.constants.scanFuelCost) return { text: 'OUT OF FUEL', cls: 'bg-red' };
     if (d.cargoFree === 0) return { text: 'CARGO FULL', cls: 'bg-red' };
     if (t.RemainingMass === 0) return { text: 'DEPLETED', cls: 'bg-amber' };
@@ -70,8 +89,11 @@
     <div class="nav-inner">
       <div class="nav-links">
         <span class="brand">ASTR-0</span>
-        <button class="nav-tab" class:active={view === 'bridge'} onclick={() => (view = 'bridge')}>
+        <button class="nav-tab" class:active={view === 'bridge'} onclick={goToBridge}>
           <span class="ilbl"><GameIcon name="laser" size={14} /> Bridge</span>
+        </button>
+        <button class="nav-tab" class:active={view === 'contracts'} onclick={() => (view = 'contracts')}>
+          <span class="ilbl"><GameIcon name="cleared" size={14} /> Contracts</span>
         </button>
         <button class="nav-tab" class:active={view === 'station'} onclick={openStation}>
           <span class="ilbl"><GameIcon name="dock" size={14} /> Orbital Station</span>
@@ -100,6 +122,9 @@
         <div class="box-hdr"><span>Rig Summary</span></div>
         <div class="box-body">
           <div class="info-line"><span class="c-muted ilbl"><GameIcon name="credits" size={14} /> Credits:</span><span class="c-green">{ship.Credits} cr</span></div>
+          {#if ship.Debt > 0}
+            <div class="info-line"><span class="c-red ilbl"><GameIcon name="alert" size={14} /> Bank Debt:</span><span class="c-red">{ship.Debt} cr ({ship.DebtDocksLeft}d)</span></div>
+          {/if}
           <div class="info-line"><span class="c-muted ilbl"><GameIcon name="cargo" size={14} /> Cargo Value:</span><span class="c-gold">{data.cargoValue} cr</span></div>
           <div class="info-line"><span class="c-muted ilbl"><GameIcon name="extracted" size={14} /> Extracted:</span><span>{data.state.TotalMined}t</span></div>
           <div class="info-line"><span class="c-muted ilbl"><GameIcon name="cleared" size={14} /> Cleared:</span><span>{data.state.AsteroidsCleared}</span></div>
@@ -157,11 +182,13 @@
 
     <main class="main-col">
       {#if view === 'bridge'}
-        <Bridge {data} {act} {openStation} {dismissedAlert} onDismissAlert={(key) => (dismissedAlert = key)} />
+        <Bridge {data} {act} {openStation} openContracts={() => (view = 'contracts')} {dismissedAlert} onDismissAlert={(key) => (dismissedAlert = key)} />
+      {:else if view === 'contracts'}
+        <Contracts {data} {act} onBack={() => (view = shipPosition)} />
       {:else if view === 'station'}
-        <Station {data} {act} onUndock={() => (view = 'bridge')} />
+        <Station {data} {act} onUndock={goToBridge} />
       {:else}
-        <Codex {data} onClose={() => (view = 'bridge')} />
+        <Codex {data} onClose={() => (view = shipPosition)} />
       {/if}
     </main>
   </div>
@@ -176,7 +203,7 @@
         <div class="box-body" style="display:flex;flex-direction:column;gap:12px">
           {#if lowFuel}
             <div class="c-red" style="font-size:13px">
-              Low Fuel ({ship.Fuel}/{ship.MaxFuel})! Docking now will trigger an Emergency Tow (up to {data.constants.emergencyTowFee} cr).
+              Low Fuel ({ship.Fuel}/{ship.MaxFuel})! Docking now will trigger an Emergency Tow (up to {data.constants.emergencyTowFee} cr, +15 fuel, and 30% cargo impounded).
             </div>
           {:else}
             <div style="font-size:13px">

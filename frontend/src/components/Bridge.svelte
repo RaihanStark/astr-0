@@ -1,7 +1,19 @@
 <script>
   import GameIcon from './GameIcon.svelte';
   import asteroidImg from '../assets/icons/asteroid.jpg';
-  let { data, act, openStation, dismissedAlert, onDismissAlert } = $props();
+  let { data, act, openStation, openContracts, dismissedAlert, onDismissAlert } = $props();
+
+  const mode = $derived(data.state.MiningMode || 'off');
+  const contract = $derived(data.state.ActiveContract);
+  const contractReady = $derived(contract && contract.Progress >= contract.Target);
+
+  const canMine = $derived(
+    !data.state.Ship.Overheated &&
+    data.state.Ship.Hull > 0 &&
+    data.state.Target.RemainingMass > 0 &&
+    data.cargoFree > 0 &&
+    data.state.Ship.Fuel >= data.constants.standardFuelPerSec
+  );
 
   const criticalAlert = $derived.by(() => {
     const ship = data.state.Ship;
@@ -14,20 +26,21 @@
     return null;
   });
 
-  function rockArt(cls, depleted) {
-    if (depleted) return "       .   *    .    \n    .    .   .    .  \n      [ NO MASS ]    \n    .   *     .  *   ";
-    if (cls.startsWith('M-Type')) return "       _.-'''''-._   \n     .'  ##   ##  '. \n    /   ###   ###   \\\n    \\   '##' '##'   /\n     '._         _.' ";
-    if (cls.startsWith('S-Type')) return "        .---.__      \n      .'  o  . '.    \n     /  .   o    \\   \n     \\   o    .  /   \n      '._  .___.'    ";
-    return "       .---.         \n     .' : : '.       \n    /  :   :  \\      \n    \\   : :   /      \n     '._..._.'       ";
+  function toggleStandard() {
+    act(mode === 'standard' ? 'mode_off' : 'mode_standard');
+  }
+
+  function toggleOvercharge() {
+    act(mode === 'overcharge' ? 'mode_off' : 'mode_overcharge');
   }
 
   function logClass(line) {
-    if (line.includes('Titanium')) return 'c-blue';
-    if (line.includes('Sold') || line.includes('Upgraded') || line.includes('Expanded')) return 'c-green';
+    if (line.includes('Titanium') || line.includes('EVENT:')) return 'c-blue';
+    if (line.includes('Sold') || line.includes('Upgraded') || line.includes('Expanded') || line.includes('Contract complete')) return 'c-green';
     if (
       line.includes('full') || line.includes('depleted') || line.includes('Need') ||
       line.includes('Out of fuel') || line.includes('Emergency') || line.includes('OVERHEAT') ||
-      line.includes('overheated') || line.includes('critical')
+      line.includes('overheated') || line.includes('critical') || line.includes('HAZARD:')
     ) return 'c-red';
     return '';
   }
@@ -45,23 +58,34 @@
 
 <div class="action-deck">
   <button
-    class="kbtn gold"
-    disabled={data.state.Ship.Overheated || data.state.Ship.Hull <= 0 || data.state.Target.RemainingMass === 0 || data.cargoFree === 0}
-    onclick={() => act('mine')}
+    class="kbtn {mode === 'standard' ? 'active-std' : 'gold'}"
+    disabled={!canMine && mode !== 'standard'}
+    onclick={toggleStandard}
   >
-    <span class="ilbl" style="justify-content:center"><GameIcon name="laser" size={15} /> Mine Pulse</span>
-    <small>+{data.constants.mineHeatCost}% Heat</small>
+    <span class="ilbl" style="justify-content:center"><GameIcon name="laser" size={15} /> {mode === 'standard' ? 'Stop Laser' : 'Standard Laser'}</span>
+    <small>{mode === 'standard' ? 'MINING...' : `${data.constants.standardFuelPerSec} fuel/s · +${data.constants.mineHeatCost}% heat/s`}</small>
   </button>
+
+  <button
+    class="kbtn {mode === 'overcharge' ? 'active-ovc' : 'overcharge'}"
+    disabled={(!canMine || data.state.Ship.Fuel < data.constants.overchargeFuelPerSec) && mode !== 'overcharge'}
+    onclick={toggleOvercharge}
+  >
+    <span class="ilbl" style="justify-content:center"><GameIcon name="heat" size={15} /> {mode === 'overcharge' ? 'Stop Overcharge' : 'Overcharge Beam'}</span>
+    <small>{mode === 'overcharge' ? '2x YIELD ACTIVE' : `2x yield · ${data.constants.overchargeFuelPerSec} fuel/s · +${data.constants.overchargeHeatCost}% heat/s`}</small>
+  </button>
+
   <button
     class="kbtn blue"
     disabled={data.state.Ship.Fuel < data.constants.scanFuelCost}
     onclick={() => act('scan')}
   >
-    <span class="ilbl" style="justify-content:center"><GameIcon name="scan" size={15} /> Scan New Rock</span>
+    <span class="ilbl" style="justify-content:center"><GameIcon name="scan" size={15} /> Scan Rock</span>
     <small>-{data.constants.scanFuelCost} Fuel</small>
   </button>
+
   <button class="kbtn" onclick={openStation}>
-    <span class="ilbl" style="justify-content:center"><GameIcon name="dock" size={15} /> Dock at Station</span>
+    <span class="ilbl" style="justify-content:center"><GameIcon name="dock" size={15} /> Dock Station</span>
     <small>-{data.constants.dockFuelCost} Fuel</small>
   </button>
 </div>
@@ -69,13 +93,18 @@
 <div class="box">
   <div class="box-hdr">
     <span>{data.state.Target.Name} — {data.state.Target.SizeTier} ({data.state.Target.Class})</span>
-    {#if data.state.Target.RemainingMass === 0}
-      <span class="c-red">DEPLETED</span>
-    {:else if data.state.Target.RemainingMass <= data.state.Target.MaxMass / 2}
-      <span class="c-gold">FRACTURED</span>
-    {:else}
-      <span class="c-green">INTACT</span>
-    {/if}
+    <span style="display:flex;gap:10px;align-items:center">
+      {#if data.state.Target.RichVeinTicks > 0}
+        <span class="c-blue">RICH VEIN ({data.state.Target.RichVeinTicks}s)</span>
+      {/if}
+      {#if data.state.Target.RemainingMass === 0}
+        <span class="c-red">DEPLETED</span>
+      {:else if data.state.Target.RemainingMass <= data.state.Target.MaxMass / 2}
+        <span class="c-gold">FRACTURED</span>
+      {:else}
+        <span class="c-green">INTACT</span>
+      {/if}
+    </span>
   </div>
   <div class="box-body" style="display:flex;flex-direction:column;gap:10px">
     <div class="hp-wrap">
@@ -86,7 +115,7 @@
       <div class="hp-text">Mass: {data.state.Target.RemainingMass} / {data.state.Target.MaxMass}t</div>
     </div>
     <div class="target-split">
-      <button type="button" class="rock-box" onclick={() => act('mine')} title="Click to mine">
+      <button type="button" class="rock-box" class:mining={mode !== 'off'} onclick={toggleStandard} title="Click to toggle Standard Laser">
         {#if data.state.Target.RemainingMass === 0}
           <span class="c-red" style="font-family:var(--mono);font-size:12px">[ DEPLETED ]</span>
         {:else}
@@ -116,6 +145,39 @@
   </div>
 </div>
 
+{#if contract}
+  <div class="box">
+    <div class="box-hdr">
+      <span class="ilbl"><GameIcon name="cleared" size={14} /> {contract.Title}</span>
+      <span class="c-green">Reward: +{contract.RewardCredits} cr</span>
+    </div>
+    <div class="box-body contract-row">
+      <div class="hp-wrap" style="flex:1">
+        <div
+          class="hp-fill"
+          style="background:linear-gradient(to bottom, #3a85b8, #23587d);width:{Math.min(100, (contract.Progress / contract.Target) * 100)}%"
+        ></div>
+        <div class="hp-text">Progress: {Math.min(contract.Progress, contract.Target)} / {contract.Target}</div>
+      </div>
+      <button
+        class="kbtn {contractReady ? 'gold' : ''}"
+        style="padding:5px 14px;white-space:nowrap"
+        disabled={!contractReady}
+        onclick={() => act('claim_contract')}
+      >
+        {contractReady ? 'Claim Reward' : 'In Progress'}
+      </button>
+    </div>
+  </div>
+{:else}
+  <div class="box">
+    <div class="box-body contract-row" style="justify-content:space-between">
+      <span class="c-muted ilbl" style="font-size:12px"><GameIcon name="cleared" size={14} /> No active contract accepted.</span>
+      <button class="kbtn" style="padding:4px 12px" onclick={openContracts}>Browse Contracts</button>
+    </div>
+  </div>
+{/if}
+
 <div class="box">
   <div class="box-hdr"><span class="ilbl"><GameIcon name="comms" size={14} /> Ship Comms &amp; Event Feed</span></div>
   <div class="log-wrap">
@@ -143,7 +205,20 @@
   .result-title { font-size: 16px; font-weight: 900; font-style: italic; color: #a6e22e; letter-spacing: 0.5px; }
   .result-banner.warn .result-title { color: var(--red); }
 
-  .action-deck { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .action-deck { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .kbtn.overcharge {
+    background: linear-gradient(to bottom, #7c2d12, #431407);
+    border-color: #c2410c;
+  }
+  .kbtn.active-std {
+    background: linear-gradient(to bottom, #4d7c0f, #365314);
+    border-color: #84cc16;
+  }
+  .kbtn.active-ovc {
+    background: linear-gradient(to bottom, #b91c1c, #7f1d1d);
+    border-color: #f87171;
+  }
+
   .hp-wrap { background: #0d0d0d; border: 1px solid #3f3f3f; border-radius: 2px; height: 22px; position: relative; overflow: hidden; }
   .hp-fill { height: 100%; background: linear-gradient(to bottom, #6cb333, #42751b); transition: width 0.2s ease; }
   .hp-text { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: #fff; text-shadow: 0 1px 2px #000; }
@@ -151,12 +226,20 @@
   .target-split { display: grid; grid-template-columns: 200px 1fr; gap: 12px; align-items: stretch; }
   .rock-box { background: #101010; border: 1px solid #333; display: flex; align-items: center; justify-content: center; padding: 6px; cursor: pointer; overflow: hidden; }
   .rock-box:hover { border-color: var(--gold); }
+  .rock-box.mining { border-color: var(--green); }
   .rock-img { width: 132px; height: 132px; object-fit: cover; border-radius: 4px; }
 
-  .log-wrap { max-height: 165px; overflow-y: auto; font-family: var(--mono); font-size: 12px; }
+  .contract-row { display: flex; align-items: center; gap: 10px; }
+
+  .log-wrap { max-height: 155px; overflow-y: auto; font-family: var(--mono); font-size: 12px; }
   .log-row { padding: 4px 10px; border-bottom: 1px solid #252525; word-break: break-word; }
   .log-row:nth-child(even) { background: var(--row-alt); }
 
+  @media (max-width: 768px) {
+    .action-deck {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
   @media (max-width: 600px) {
     .action-deck {
       grid-template-columns: 1fr;
@@ -164,7 +247,7 @@
     .target-split {
       grid-template-columns: 1fr;
     }
-    .result-banner {
+    .result-banner, .contract-row {
       flex-wrap: wrap;
     }
   }
