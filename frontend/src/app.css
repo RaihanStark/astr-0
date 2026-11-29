@@ -128,3 +128,9 @@ tbody tr:last-child td {
 .c-gold { color: var(--gold); font-weight: 700; }
 .c-red { color: var(--red); font-weight: 700; }
 .c-muted { color: var(--muted); }
+
+.ilbl {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}

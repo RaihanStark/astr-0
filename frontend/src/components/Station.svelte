@@ -1,10 +1,15 @@
 <script>
+  import { Coins, Wrench, Anchor } from '@lucide/svelte';
+  import drillIcon from '../assets/icons/laser_drill.jpg';
+  import cargoIcon from '../assets/icons/cargo_bay.jpg';
+  import heatsinkIcon from '../assets/icons/heatsink.jpg';
+  import fuelIcon from '../assets/icons/fuel_tank.jpg';
   let { data, act, onUndock } = $props();
 </script>
 
 <div class="box">
   <div class="box-hdr">
-    <span>Orbital Station // Loadout &amp; Services</span>
+    <span class="ilbl"><Anchor size={14} /> Orbital Station // Loadout &amp; Services</span>
     <button class="kbtn" style="padding:3px 10px" onclick={onUndock}>Undock</button>
   </div>
   <div class="box-body" style="display:grid;grid-template-columns:230px 1fr;gap:12px">
@@ -12,10 +17,10 @@
       <div class="box-hdr"><span>Current Rig Loadout</span></div>
       <table>
         <tbody>
-          <tr><td class="c-muted">Laser Drill</td><td class="num">Lv.{data.state.Ship.DrillLevel}</td></tr>
-          <tr><td class="c-muted">Cargo Bay</td><td class="num">{data.state.Ship.CargoCapacity}t</td></tr>
-          <tr><td class="c-muted">Heatsink</td><td class="num">Lv.{data.state.Ship.HeatsinkLevel}</td></tr>
-          <tr><td class="c-muted">Fuel Tank</td><td class="num">{data.state.Ship.MaxFuel}</td></tr>
+          <tr><td class="c-muted"><span class="ilbl"><img class="slot-sm" src={drillIcon} alt="Drill" /> Laser Drill</span></td><td class="num">Lv.{data.state.Ship.DrillLevel}</td></tr>
+          <tr><td class="c-muted"><span class="ilbl"><img class="slot-sm" src={cargoIcon} alt="Cargo" /> Cargo Bay</span></td><td class="num">{data.state.Ship.CargoCapacity}t</td></tr>
+          <tr><td class="c-muted"><span class="ilbl"><img class="slot-sm" src={heatsinkIcon} alt="Heatsink" /> Heatsink</span></td><td class="num">Lv.{data.state.Ship.HeatsinkLevel}</td></tr>
+          <tr><td class="c-muted"><span class="ilbl"><img class="slot-sm" src={fuelIcon} alt="Fuel Tank" /> Fuel Tank</span></td><td class="num">{data.state.Ship.MaxFuel}</td></tr>
         </tbody>
       </table>
     </div>
@@ -30,7 +35,18 @@
         <tbody>
           {#each data.stationOptions as opt}
             <tr>
-              <td><strong>{opt.name}</strong></td>
+              <td>
+                <span class="ilbl">
+                  {#if opt.action === 'sell'}<span class="slot-md"><Coins size={18} class="c-green" /></span>
+                  {:else if opt.action === 'service'}<span class="slot-md"><Wrench size={18} class="c-blue" /></span>
+                  {:else if opt.action === 'upgrade_drill'}<img class="slot-md" src={drillIcon} alt="Laser Drill" />
+                  {:else if opt.action === 'upgrade_cargo'}<img class="slot-md" src={cargoIcon} alt="Cargo Bay" />
+                  {:else if opt.action === 'upgrade_heatsink'}<img class="slot-md" src={heatsinkIcon} alt="Heatsink" />
+                  {:else}<img class="slot-md" src={fuelIcon} alt="Fuel Tank" />
+                  {/if}
+                  <strong>{opt.name}</strong>
+                </span>
+              </td>
               <td>{opt.detail}</td>
               <td class="c-muted">{opt.effect}</td>
               <td class="num {opt.ready ? 'c-green' : 'c-muted'}">{opt.costLabel}</td>
@@ -51,3 +67,8 @@
     </div>
   </div>
 </div>
+
+<style>
+  .slot-sm { width: 22px; height: 22px; border-radius: 4px; border: 1px solid #3f3f3f; object-fit: cover; background: #141414; }
+  .slot-md { width: 34px; height: 34px; border-radius: 5px; border: 1px solid #444; object-fit: cover; background: #141414; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+</style>

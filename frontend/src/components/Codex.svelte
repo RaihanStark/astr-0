@@ -1,16 +1,17 @@
 <script>
+  import { BookOpen, Orbit, Maximize2 } from '@lucide/svelte';
   let { data, onClose } = $props();
   const totalWeight = $derived(data.sizeTiers.reduce((acc, s) => acc + s.Weight, 0));
 </script>
 
 <div class="box">
   <div class="box-hdr">
-    <span>Field Guide &amp; Codex</span>
+    <span class="ilbl"><BookOpen size={14} /> Field Guide &amp; Codex</span>
     <button class="kbtn" style="padding:3px 10px" onclick={onClose}>Close</button>
   </div>
   <div class="box-body" style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
     <div>
-      <div class="c-gold" style="margin-bottom:6px">Asteroid Classes</div>
+      <div class="c-gold ilbl" style="margin-bottom:6px"><Orbit size={14} /> Asteroid Classes</div>
       <table>
         <thead><tr><th>Class</th><th>Base Mass</th><th class="num">Ti%</th></tr></thead>
         <tbody>
@@ -21,7 +22,7 @@
       </table>
     </div>
     <div>
-      <div class="c-gold" style="margin-bottom:6px">Body Size Tiers</div>
+      <div class="c-gold ilbl" style="margin-bottom:6px"><Maximize2 size={14} /> Body Size Tiers</div>
       <table>
         <thead><tr><th>Tier</th><th class="num">Odds</th><th class="num">Mult</th><th class="num">Ti+</th></tr></thead>
         <tbody>

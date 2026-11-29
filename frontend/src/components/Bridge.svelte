@@ -1,4 +1,6 @@
 <script>
+  import { Zap, Radar, Anchor, AlertTriangle, Radio } from '@lucide/svelte';
+  import asteroidImg from '../assets/icons/asteroid.jpg';
   let { data, act, openStation, dismissedAlert, onDismissAlert } = $props();
 
   const criticalAlert = $derived.by(() => {
@@ -34,7 +36,7 @@
 {#if criticalAlert && dismissedAlert !== criticalAlert.key}
   <div class="result-banner warn">
     <div>
-      <div class="result-title">{criticalAlert.title}</div>
+      <div class="result-title ilbl"><AlertTriangle size={18} /> {criticalAlert.title}</div>
       <div style="font-size:12px;margin-top:2px">{criticalAlert.msg}</div>
     </div>
     <button class="kbtn" style="padding:4px 10px" onclick={() => onDismissAlert(criticalAlert.key)}>Close</button>
@@ -47,17 +49,20 @@
     disabled={data.state.Ship.Overheated || data.state.Ship.Hull <= 0 || data.state.Target.RemainingMass === 0 || data.cargoFree === 0}
     onclick={() => act('mine')}
   >
-    Mine Pulse<small>+{data.constants.mineHeatCost}% Heat</small>
+    <span class="ilbl" style="justify-content:center"><Zap size={14} /> Mine Pulse</span>
+    <small>+{data.constants.mineHeatCost}% Heat</small>
   </button>
   <button
     class="kbtn blue"
     disabled={data.state.Ship.Fuel < data.constants.scanFuelCost}
     onclick={() => act('scan')}
   >
-    Scan New Rock<small>-{data.constants.scanFuelCost} Fuel</small>
+    <span class="ilbl" style="justify-content:center"><Radar size={14} /> Scan New Rock</span>
+    <small>-{data.constants.scanFuelCost} Fuel</small>
   </button>
   <button class="kbtn" onclick={openStation}>
-    Dock at Station<small>-{data.constants.dockFuelCost} Fuel</small>
+    <span class="ilbl" style="justify-content:center"><Anchor size={14} /> Dock at Station</span>
+    <small>-{data.constants.dockFuelCost} Fuel</small>
   </button>
 </div>
 
@@ -82,7 +87,16 @@
     </div>
     <div class="target-split">
       <button type="button" class="rock-box" onclick={() => act('mine')} title="Click to mine">
-        <pre>{rockArt(data.state.Target.Class, data.state.Target.RemainingMass === 0)}</pre>
+        {#if data.state.Target.RemainingMass === 0}
+          <span class="c-red" style="font-family:var(--mono);font-size:12px">[ DEPLETED ]</span>
+        {:else}
+          <img
+            src={asteroidImg}
+            alt={data.state.Target.Name}
+            class="rock-img"
+            style="filter:{data.state.Target.Class.startsWith('M-Type') ? 'hue-rotate(15deg) saturate(1.2)' : data.state.Target.Class.startsWith('S-Type') ? 'sepia(0.25)' : 'none'}"
+          />
+        {/if}
       </button>
       <table>
         <tbody>
@@ -103,7 +117,7 @@
 </div>
 
 <div class="box">
-  <div class="box-hdr"><span>Ship Comms &amp; Event Feed</span></div>
+  <div class="box-hdr"><span class="ilbl"><Radio size={13} /> Ship Comms &amp; Event Feed</span></div>
   <div class="log-wrap">
     {#each (data.state.Log || []).slice().reverse() as line}
       <div class="log-row {logClass(line)}">{line}</div>
@@ -135,9 +149,9 @@
   .hp-text { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: #fff; text-shadow: 0 1px 2px #000; }
 
   .target-split { display: grid; grid-template-columns: 200px 1fr; gap: 12px; align-items: stretch; }
-  .rock-box { background: #101010; border: 1px solid #333; display: flex; align-items: center; justify-content: center; padding: 12px; cursor: pointer; }
+  .rock-box { background: #101010; border: 1px solid #333; display: flex; align-items: center; justify-content: center; padding: 6px; cursor: pointer; overflow: hidden; }
   .rock-box:hover { border-color: var(--gold); }
-  .rock-box pre { margin: 0; font-family: var(--mono); font-size: 12px; line-height: 1.25; color: #d0d0d0; }
+  .rock-img { width: 132px; height: 132px; object-fit: cover; border-radius: 4px; }
 
   .log-wrap { max-height: 165px; overflow-y: auto; font-family: var(--mono); font-size: 12px; }
   .log-row { padding: 4px 10px; border-bottom: 1px solid #252525; }
