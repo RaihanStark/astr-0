@@ -10,6 +10,7 @@
   let view = $state('bridge'); // 'bridge' | 'station' | 'codex'
   let data = $state(null);
   let dismissedAlert = $state('');
+  let showDockConfirm = $state(false);
 
   async function fetchState() {
     const res = await fetch('/api/state');
@@ -25,13 +26,16 @@
     data = await res.json();
   }
 
-  async function openStation() {
+  function openStation() {
     if (view !== 'station') {
-      await act('arrive');
-      view = 'station';
-    } else {
-      view = 'bridge';
+      showDockConfirm = true;
     }
+  }
+
+  async function confirmDock() {
+    showDockConfirm = false;
+    await act('arrive');
+    view = 'station';
   }
 
   onMount(() => {
@@ -161,6 +165,34 @@
       {/if}
     </main>
   </div>
+
+  {#if showDockConfirm}
+    {@const lowFuel = ship.Fuel < data.constants.dockFuelCost}
+    <div class="confirm-overlay" role="dialog" aria-modal="true">
+      <div class="box confirm-box">
+        <div class="box-hdr">
+          <span class="ilbl"><GameIcon name="dock" size={15} /> Confirm Orbital Docking</span>
+        </div>
+        <div class="box-body" style="display:flex;flex-direction:column;gap:12px">
+          {#if lowFuel}
+            <div class="c-red" style="font-size:13px">
+              Low Fuel ({ship.Fuel}/{ship.MaxFuel})! Docking now will trigger an Emergency Tow (up to {data.constants.emergencyTowFee} cr).
+            </div>
+          {:else}
+            <div style="font-size:13px">
+              Flying back to Orbital Station will burn <strong class="c-gold">{data.constants.dockFuelCost} Fuel</strong> ({ship.Fuel} → {ship.Fuel - data.constants.dockFuelCost}).
+            </div>
+          {/if}
+          <div style="display:flex;justify-content:flex-end;gap:8px">
+            <button class="kbtn" style="padding:6px 14px" onclick={() => (showDockConfirm = false)}>Cancel</button>
+            <button class="kbtn gold" style="padding:6px 14px" onclick={confirmDock}>
+              {lowFuel ? 'Confirm Emergency Tow' : `Confirm Dock (-${data.constants.dockFuelCost} Fuel)`}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  {/if}
 {/if}
 
 <style>
@@ -223,4 +255,17 @@
   .bg-red { background: #9c2b27; }
   .bg-amber { background: #9c6a15; }
   .slot-sm { width: 24px; height: 24px; border-radius: 4px; border: 1px solid #3f3f3f; object-fit: cover; background: #141414; }
+  .confirm-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.72);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 50;
+  }
+  .confirm-box {
+    width: min(440px, 92vw);
+    border-color: #555;
+  }
 </style>
