@@ -1,0 +1,51 @@
+package game
+
+// OreType identifies a minable resource.
+type OreType string
+
+const (
+	OreIron     OreType = "Iron"
+	OreTitanium OreType = "Titanium"
+)
+
+// OreInfo defines static properties for an ore type.
+type OreInfo struct {
+	Name      OreType
+	BaseValue int
+}
+
+// Ores holds all available ore definitions.
+var Ores = map[OreType]OreInfo{
+	OreIron:     {Name: OreIron, BaseValue: 10},
+	OreTitanium: {Name: OreTitanium, BaseValue: 35},
+}
+
+// AsteroidTemplate defines generation parameters for an asteroid class.
+type AsteroidTemplate struct {
+	Class          string
+	MinMass        int
+	MaxMass        int
+	TitaniumChance float64
+}
+
+// AsteroidTemplates lists the asteroid classes found in The Dust Ring.
+var AsteroidTemplates = []AsteroidTemplate{
+	{Class: "C-Type (Carbonaceous)", MinMass: 6, MaxMass: 12, TitaniumChance: 0.15},
+	{Class: "S-Type (Silicate)", MinMass: 8, MaxMass: 15, TitaniumChance: 0.25},
+	{Class: "M-Type (Metallic)", MinMass: 10, MaxMass: 18, TitaniumChance: 0.45},
+}
+
+// DrillUpgradeCost returns the credit cost to upgrade from the given level.
+func DrillUpgradeCost(currentLevel int) int {
+	return 50 * currentLevel
+}
+
+// CargoUpgradeCost returns the credit cost to expand cargo capacity by +5t.
+func CargoUpgradeCost(currentCapacity int) int {
+	// Starts at 10t -> 60 cr, 15t -> 120 cr, 20t -> 180 cr...
+	tier := (currentCapacity - 10) / 5
+	if tier < 0 {
+		tier = 0
+	}
+	return 60 * (tier + 1)
+}

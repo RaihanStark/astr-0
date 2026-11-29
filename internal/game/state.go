@@ -1,0 +1,114 @@
+package game
+
+import (
+	"fmt"
+	"math/rand"
+)
+
+const maxLogEntries = 20
+
+// Ship represents the player's mining vessel.
+type Ship struct {
+	Credits       int
+	Cargo         map[OreType]int
+	CargoCapacity int
+	DrillLevel    int
+}
+
+// CargoUsed returns total tons currently stored in the cargo bay.
+func (s *Ship) CargoUsed() int {
+	total := 0
+	for _, tons := range s.Cargo {
+		total += tons
+	}
+	return total
+}
+
+// CargoFree returns remaining free tons in the cargo bay.
+func (s *Ship) CargoFree() int {
+	free := s.CargoCapacity - s.CargoUsed()
+	if free < 0 {
+		return 0
+	}
+	return free
+}
+
+// DrillPower returns tons extracted per mine action.
+func (s *Ship) DrillPower() int {
+	return s.DrillLevel
+}
+
+// CargoValue returns the total credit value of all ores currently in cargo.
+func (s *Ship) CargoValue() int {
+	total := 0
+	for ore, tons := range s.Cargo {
+		total += tons * Ores[ore].BaseValue
+	}
+	return total
+}
+
+// Asteroid represents the currently targeted mining body.
+type Asteroid struct {
+	Name           string
+	Class          string
+	MaxMass        int
+	RemainingMass  int
+	TitaniumChance float64
+}
+
+// State holds the complete game state for ASTR-0.
+type State struct {
+	SectorName       string
+	Ship             Ship
+	Target           *Asteroid
+	Log              []string
+	TotalMined       int
+	AsteroidsCleared int
+	rng              *rand.Rand
+	rockCount        int
+}
+
+// NewState creates a fresh V0.1 game state. If rng is nil, a default source is used.
+func NewState(rng *rand.Rand) *State {
+	if rng == nil {
+		rng = rand.New(rand.NewSource(rand.Int63()))
+	}
+
+	s := &State{
+		SectorName: "The Dust Ring",
+		Ship: Ship{
+			Credits:       0,
+			Cargo:         make(map[OreType]int),
+			CargoCapacity: 10,
+			DrillLevel:    1,
+		},
+		rng: rng,
+	}
+
+	s.Target = s.generateAsteroid()
+	s.AddLog("Rig ASTR-0 online in The Dust Ring.")
+	s.AddLog(fmt.Sprintf("Locked onto %s (%s).", s.Target.Name, s.Target.Class))
+	return s
+}
+
+// AddLog appends an event message and trims old entries.
+func (s *State) AddLog(msg string) {
+	s.Log = append(s.Log, msg)
+	if len(s.Log) > maxLogEntries {
+		s.Log = s.Log[len(s.Log)-maxLogEntries:]
+	}
+}
+
+func (s *State) generateAsteroid() *Asteroid {
+	s.rockCount++
+	tmpl := AsteroidTemplates[s.rng.Intn(len(AsteroidTemplates))]
+	mass := tmpl.MinMass + s.rng.Intn(tmpl.MaxMass-tmpl.MinMass+1)
+
+	return &Asteroid{
+		Name:           fmt.Sprintf("DR-%03d", s.rockCount),
+		Class:          tmpl.Class,
+		MaxMass:        mass,
+		RemainingMass:  mass,
+		TitaniumChance: tmpl.TitaniumChance,
+	}
+}

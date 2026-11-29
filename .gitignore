@@ -1,0 +1,15 @@
+# Binaries
+/astr-0
+*.exe
+*.dll
+*.so
+*.dylib
+
+# Test binaries & coverage
+*.test
+*.out
+
+# OS / Editor
+.DS_Store
+.vscode/
+.idea/

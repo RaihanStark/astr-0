@@ -1,0 +1,227 @@
+package game
+
+import (
+	"math/rand"
+	"strings"
+	"testing"
+)
+
+func newTestState() *State {
+	return NewState(rand.New(rand.NewSource(42)))
+}
+
+func TestMineNormalAndTotalMined(t *testing.T) {
+	s := newTestState()
+	s.Target.RemainingMass = 10
+	s.Target.MaxMass = 10
+	s.Ship.DrillLevel = 2
+
+	msg := s.Mine()
+	if !strings.Contains(msg, "Mined") {
+		t.Fatalf("expected mine message, got %q", msg)
+	}
+	if s.Target.RemainingMass != 8 {
+		t.Fatalf("expected remaining mass 8, got %d", s.Target.RemainingMass)
+	}
+	if s.Ship.CargoUsed() != 2 {
+		t.Fatalf("expected 2t cargo used, got %d", s.Ship.CargoUsed())
+	}
+	if s.TotalMined != 2 {
+		t.Fatalf("expected TotalMined 2, got %d", s.TotalMined)
+	}
+}
+
+func TestMineOreProbabilities(t *testing.T) {
+	s := newTestState()
+	s.Ship.CargoCapacity = 50
+	s.Ship.DrillLevel = 10
+	s.Target.RemainingMass = 20
+	s.Target.TitaniumChance = 0.0
+
+	s.Mine()
+	if s.Ship.Cargo[OreIron] != 10 || s.Ship.Cargo[OreTitanium] != 0 {
+		t.Fatalf("with 0%% titanium chance expected 10 Iron / 0 Titanium, got %v", s.Ship.Cargo)
+	}
+
+	s.Target.TitaniumChance = 1.0
+	s.Mine()
+	if s.Ship.Cargo[OreTitanium] != 10 {
+		t.Fatalf("with 100%% titanium chance expected 10 Titanium, got %v", s.Ship.Cargo)
+	}
+}
+
+func TestMineAndCargoLimit(t *testing.T) {
+	s := newTestState()
+	s.Target.RemainingMass = 20
+	s.Ship.CargoCapacity = 3
+	s.Ship.DrillLevel = 2
+
+	s.Mine()
+	s.Mine() // Should cap at 1t remaining free space.
+	if s.Ship.CargoUsed() != 3 {
+		t.Fatalf("expected 3t cargo used, got %d", s.Ship.CargoUsed())
+	}
+	if s.Target.RemainingMass != 17 {
+		t.Fatalf("expected 17t remaining mass, got %d", s.Target.RemainingMass)
+	}
+
+	// Mining with full cargo should not consume asteroid mass.
+	msg := s.Mine()
+	if !strings.Contains(msg, "Cargo bay full") {
+		t.Fatalf("expected cargo full message, got %q", msg)
+	}
+	if s.Target.RemainingMass != 17 {
+		t.Fatalf("expected mass unchanged at 17t when cargo full, got %d", s.Target.RemainingMass)
+	}
+}
+
+func TestMineDepletesAsteroidAndHandlesNilOrEmpty(t *testing.T) {
+	s := newTestState()
+	s.Target.RemainingMass = 1
+	s.Ship.DrillLevel = 3
+
+	s.Mine()
+	if s.Target.RemainingMass != 0 {
+		t.Fatalf("expected asteroid remaining mass 0, got %d", s.Target.RemainingMass)
+	}
+	if s.Ship.CargoUsed() != 1 {
+		t.Fatalf("expected 1t extracted from 1t rock, got %d", s.Ship.CargoUsed())
+	}
+	if s.AsteroidsCleared != 1 {
+		t.Fatalf("expected AsteroidsCleared = 1, got %d", s.AsteroidsCleared)
+	}
+
+	// Mining an already depleted rock should not increment AsteroidsCleared again.
+	msg := s.Mine()
+	if !strings.Contains(msg, "depleted") {
+		t.Fatalf("expected depleted message, got %q", msg)
+	}
+	if s.AsteroidsCleared != 1 {
+		t.Fatalf("expected AsteroidsCleared to remain 1, got %d", s.AsteroidsCleared)
+	}
+
+	// Mining with nil target should be safe.
+	s.Target = nil
+	msg = s.Mine()
+	if !strings.Contains(msg, "depleted") {
+		t.Fatalf("expected depleted message for nil target, got %q", msg)
+	}
+}
+
+func TestDockAndSell(t *testing.T) {
+	s := newTestState()
+
+	emptyMsg := s.DockAndSell()
+	if !strings.Contains(emptyMsg, "empty") {
+		t.Fatalf("expected empty cargo message, got %q", emptyMsg)
+	}
+
+	s.Ship.Cargo[OreIron] = 2
+	s.Ship.Cargo[OreTitanium] = 1
+
+	sellMsg := s.DockAndSell()
+	if !strings.Contains(sellMsg, "Sold 3t") {
+		t.Fatalf("expected sold 3t message, got %q", sellMsg)
+	}
+
+	expected := 2*Ores[OreIron].BaseValue + 1*Ores[OreTitanium].BaseValue
+	if s.Ship.Credits != expected {
+		t.Fatalf("expected %d credits, got %d", expected, s.Ship.Credits)
+	}
+	if s.Ship.CargoUsed() != 0 {
+		t.Fatalf("expected empty cargo after selling, got %d", s.Ship.CargoUsed())
+	}
+}
+
+func TestUpgradeDrill(t *testing.T) {
+	s := newTestState()
+	cost := DrillUpgradeCost(s.Ship.DrillLevel)
+
+	s.Ship.Credits = cost - 1
+	failMsg := s.UpgradeDrill()
+	if !strings.Contains(failMsg, "Need") {
+		t.Fatalf("expected insufficient credits message, got %q", failMsg)
+	}
+	if s.Ship.DrillLevel != 1 {
+		t.Fatalf("expected drill to remain Lv.1 without enough credits")
+	}
+
+	s.Ship.Credits = cost
+	okMsg := s.UpgradeDrill()
+	if !strings.Contains(okMsg, "Lv.2") {
+		t.Fatalf("expected upgrade message, got %q", okMsg)
+	}
+	if s.Ship.DrillLevel != 2 {
+		t.Fatalf("expected drill to upgrade to Lv.2, got Lv.%d", s.Ship.DrillLevel)
+	}
+	if s.Ship.Credits != 0 {
+		t.Fatalf("expected 0 credits remaining, got %d", s.Ship.Credits)
+	}
+}
+
+func TestUpgradeCargo(t *testing.T) {
+	s := newTestState()
+	cost := CargoUpgradeCost(s.Ship.CargoCapacity)
+
+	s.Ship.Credits = cost - 1
+	failMsg := s.UpgradeCargo()
+	if !strings.Contains(failMsg, "Need") {
+		t.Fatalf("expected insufficient credits message, got %q", failMsg)
+	}
+	if s.Ship.CargoCapacity != 10 {
+		t.Fatalf("expected cargo capacity to remain 10t without enough credits")
+	}
+
+	s.Ship.Credits = cost
+	okMsg := s.UpgradeCargo()
+	if !strings.Contains(okMsg, "15t") {
+		t.Fatalf("expected cargo upgrade message, got %q", okMsg)
+	}
+	if s.Ship.CargoCapacity != 15 {
+		t.Fatalf("expected cargo capacity to upgrade to 15t, got %dt", s.Ship.CargoCapacity)
+	}
+	if s.Ship.Credits != 0 {
+		t.Fatalf("expected 0 credits remaining, got %d", s.Ship.Credits)
+	}
+}
+
+func TestScanReplacesTargetWithValidTemplate(t *testing.T) {
+	s := newTestState()
+	first := s.Target.Name
+
+	for i := 0; i < 10; i++ {
+		s.Scan()
+		if s.Target.Name == first {
+			t.Fatalf("expected new asteroid name after scan, still got %s", first)
+		}
+		if s.Target.MaxMass <= 0 || s.Target.RemainingMass != s.Target.MaxMass {
+			t.Fatalf("expected valid full mass on scanned asteroid, got %d/%d", s.Target.RemainingMass, s.Target.MaxMass)
+		}
+	}
+}
+
+func TestEndToEndGameplayLoop(t *testing.T) {
+	s := newTestState()
+
+	// Mine until cargo is full (rescanning if asteroid depletes).
+	for s.Ship.CargoFree() > 0 {
+		if s.Target.RemainingMass == 0 {
+			s.Scan()
+		}
+		s.Mine()
+	}
+
+	if s.Ship.CargoUsed() != 10 {
+		t.Fatalf("expected full 10t cargo, got %d", s.Ship.CargoUsed())
+	}
+
+	s.DockAndSell()
+	if s.Ship.Credits < 100 {
+		t.Fatalf("expected at least 100 cr from 10t ore, got %d", s.Ship.Credits)
+	}
+
+	s.UpgradeDrill()
+	if s.Ship.DrillLevel != 2 {
+		t.Fatalf("expected Drill Lv.2 after first sale, got Lv.%d", s.Ship.DrillLevel)
+	}
+}
