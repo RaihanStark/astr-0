@@ -6,335 +6,252 @@
   <title>ASTR-0 // RIG OS</title>
   <style>
     :root {
-      --bg: #0c0e12;
-      --surface: #12151c;
-      --surface-2: #181c25;
-      --line: #262c38;
-      --text: #d8dde6;
-      --dim: #768092;
-      --accent: #e0a82e;
-      --blue: #58a6ff;
-      --green: #3fb950;
-      --red: #f85149;
-      --mono: "JetBrains Mono", "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-      --sans: "IBM Plex Sans", Inter, system-ui, -apple-system, sans-serif;
+      --bg: #090702;
+      --amber: #ffb000;
+      --amber-dim: #8a5e00;
+      --amber-faint: #2b1d00;
+      --alert: #ff453a;
+      --mono: "IBM Plex Mono", "Fira Code", "Courier New", monospace;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
       background: var(--bg);
-      color: var(--text);
+      color: var(--amber);
       font-family: var(--mono);
-      font-variant-numeric: tabular-nums;
+      font-size: 13px;
+      line-height: 1.45;
       height: 100vh;
-      display: grid;
-      grid-template-rows: 40px 1fr 38px;
+      display: flex;
+      flex-direction: column;
+      padding: 14px 18px;
       overflow: hidden;
     }
+    .dim { color: var(--amber-dim); }
+    .alert { color: var(--alert); font-weight: 700; }
+    .inv { background: var(--amber); color: var(--bg); padding: 0 6px; font-weight: 700; }
+    .inv-alert { background: var(--alert); color: var(--bg); padding: 0 6px; font-weight: 700; }
 
-    /* Top Bar */
-    header {
-      background: var(--surface);
-      border-bottom: 1px solid var(--line);
-      padding: 0 14px;
+    .rule {
+      border-top: 1px solid var(--amber-dim);
+      margin: 8px 0;
+    }
+    .topbar {
       display: flex;
-      align-items: center;
       justify-content: space-between;
-      font-size: 12px;
+      align-items: center;
+      white-space: nowrap;
     }
-    .hdr-left { display: flex; align-items: center; gap: 16px; }
-    .hdr-title { font-weight: 700; color: var(--text); letter-spacing: 0.4px; }
-    .hdr-sep { color: var(--line); }
-    .hdr-right { display: flex; align-items: center; gap: 14px; }
-    .tag {
-      padding: 2px 8px;
-      font-size: 11px;
-      font-weight: 700;
-      border: 1px solid currentColor;
-    }
-
-    /* Workspace Grid */
-    .workspace {
+    .main {
+      flex: 1;
       display: grid;
-      grid-template-columns: 1.1fr 0.9fr;
-      grid-template-rows: 1fr 210px;
-      gap: 1px;
-      background: var(--line);
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
       min-height: 0;
+      padding: 6px 0;
     }
-    .pane {
-      background: var(--bg);
-      padding: 12px 14px;
+    .col {
       display: flex;
       flex-direction: column;
       min-height: 0;
     }
-    .pane-full { grid-column: 1 / -1; }
-    .pane-hdr {
-      font-size: 11px;
+    .sec-title {
       font-weight: 700;
-      color: var(--dim);
-      letter-spacing: 0.8px;
-      text-transform: uppercase;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding-bottom: 8px;
-      margin-bottom: 10px;
-      border-bottom: 1px solid var(--line);
+      letter-spacing: 1px;
+      margin-bottom: 6px;
     }
-
-    /* Scanner */
-    .ascii-box {
-      background: var(--surface);
-      border: 1px solid var(--line);
-      padding: 14px;
-      margin-bottom: 12px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      min-height: 128px;
+    pre.rock {
+      margin: 6px 0 10px 0;
+      padding: 10px 14px;
+      border: 1px solid var(--amber-dim);
+      background: #0d0a03;
       cursor: pointer;
+      display: inline-block;
+      align-self: flex-start;
     }
-    .ascii-box:hover { border-color: var(--dim); }
-    .ascii-box pre {
-      margin: 0;
-      font-size: 13px;
-      line-height: 1.25;
-      color: #b6c0cf;
-    }
+    pre.rock:hover { border-color: var(--amber); }
 
-    /* Dense Data Tables */
     table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 12px;
-    }
-    th {
-      text-align: left;
-      font-size: 11px;
-      font-weight: 600;
-      color: var(--dim);
-      padding: 5px 8px;
-      border-bottom: 1px solid var(--line);
-    }
-    td {
-      padding: 6px 8px;
-      border-bottom: 1px solid #1a1f29;
-    }
-    tr:last-child td { border-bottom: none; }
-    .num { text-align: right; }
-
-    /* Flat Meter Bars */
-    .meter-row {
-      display: grid;
-      grid-template-columns: 92px 1fr 84px;
-      align-items: center;
-      gap: 10px;
-      font-size: 12px;
       margin-bottom: 8px;
     }
-    .meter-track {
-      height: 8px;
-      background: var(--surface);
-      border: 1px solid var(--line);
+    td, th {
+      text-align: left;
+      padding: 3px 6px 3px 0;
+      font-weight: 400;
     }
-    .meter-fill { height: 100%; }
+    th { color: var(--amber-dim); border-bottom: 1px solid var(--amber-faint); }
+    .r { text-align: right; }
 
-    /* Log */
-    .log-list {
-      flex: 1;
+    .log {
+      height: 150px;
       overflow-y: auto;
-      font-size: 12px;
-      line-height: 1.55;
-      background: var(--surface);
-      border: 1px solid var(--line);
-      padding: 8px 10px;
+      border-top: 1px solid var(--amber-dim);
+      padding-top: 8px;
+      margin-top: 6px;
     }
 
-    /* Footer Action Bar */
-    footer {
-      background: var(--surface);
-      border-top: 1px solid var(--line);
-      padding: 0 12px;
+    .cmdbar {
+      border-top: 1px solid var(--amber-dim);
+      padding-top: 10px;
       display: flex;
-      align-items: center;
       justify-content: space-between;
-      font-size: 12px;
+      align-items: center;
+      gap: 8px;
     }
-    .btn-group { display: flex; gap: 6px; }
-    .btn {
+    .cmd-list { display: flex; gap: 10px; flex-wrap: wrap; }
+    button.cmd {
       font-family: var(--mono);
-      font-size: 12px;
-      padding: 4px 10px;
-      background: var(--surface-2);
-      color: var(--text);
-      border: 1px solid var(--line);
+      font-size: 13px;
+      background: transparent;
+      color: var(--amber);
+      border: 1px solid var(--amber-dim);
+      padding: 3px 10px;
       cursor: pointer;
     }
-    .btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
-    .btn.primary { border-color: var(--accent); color: var(--accent); }
-    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
-    .k { color: var(--dim); margin-right: 4px; }
+    button.cmd:hover:not(:disabled) {
+      background: var(--amber);
+      color: var(--bg);
+      border-color: var(--amber);
+    }
+    button.cmd:disabled { opacity: 0.3; cursor: not-allowed; }
 
-    /* Flat Modal */
-    .overlay {
+    .cursor {
+      display: inline-block;
+      width: 8px;
+      height: 14px;
+      background: var(--amber);
+      vertical-align: middle;
+      animation: blink 1s step-end infinite;
+    }
+    @keyframes blink { 50% { opacity: 0; } }
+
+    /* Terminal Overlay */
+    .modal {
       position: fixed;
       inset: 0;
-      background: rgba(8, 10, 14, 0.82);
+      background: rgba(9, 7, 2, 0.92);
       display: flex;
       align-items: center;
       justify-content: center;
-      z-index: 20;
+      z-index: 10;
     }
-    .dialog {
-      width: min(860px, 94vw);
+    .modal-inner {
+      width: min(820px, 94vw);
+      border: 1px solid var(--amber);
+      background: var(--bg);
+      padding: 16px 20px;
       max-height: 86vh;
       overflow-y: auto;
-      background: var(--surface);
-      border: 1px solid var(--dim);
-      padding: 16px;
     }
-    .dialog-row { cursor: pointer; }
-    .dialog-row:hover { background: var(--surface-2); }
-    .dialog-row.disabled { opacity: 0.4; cursor: not-allowed; }
+    .mrow { cursor: pointer; }
+    .mrow:hover { background: var(--amber-faint); }
+    .mrow.disabled { opacity: 0.35; cursor: not-allowed; }
     .hidden { display: none !important; }
-
-    .c-accent { color: var(--accent); }
-    .c-blue { color: var(--blue); }
-    .c-green { color: var(--green); }
-    .c-red { color: var(--red); }
-    .c-dim { color: var(--dim); }
   </style>
 </head>
 <body>
-  <header>
-    <div class="hdr-left">
-      <span class="hdr-title">ASTR-0 // RIG OS</span>
-      <span class="hdr-sep">|</span>
-      <span>SECTOR: <strong id="h-sector">The Dust Ring</strong></span>
-      <span class="hdr-sep">|</span>
-      <span>DRILL: <strong id="h-drill">Lv.1</strong></span>
-    </div>
-    <div class="hdr-right">
-      <span>CREDITS: <strong id="h-credits" class="c-green">0 cr</strong></span>
-      <span id="h-badge" class="tag c-green">ONLINE</span>
-    </div>
-  </header>
+  <div class="topbar">
+    <div><span class="inv">ASTR-0 // RIG OS</span> &nbsp; SECTOR: <span id="h-sector">THE DUST RING</span> &nbsp; DRILL: <span id="h-drill">LV.1</span></div>
+    <div>CREDITS: <span id="h-credits">0 CR</span> &nbsp; STATUS: <span id="h-badge" class="inv">ONLINE</span></div>
+  </div>
+  <div class="rule"></div>
 
-  <div class="workspace">
-    <!-- TARGET SCANNER -->
-    <section class="pane">
-      <div class="pane-hdr">
-        <span>TARGET SCANNER</span>
-        <span id="t-status" class="c-green">INTACT</span>
-      </div>
-      <div class="ascii-box" onclick="act('mine')" title="Click to mine">
-        <pre id="t-ascii"></pre>
-      </div>
+  <div class="main">
+    <!-- LEFT: TARGET -->
+    <div class="col">
+      <div class="sec-title">01 // TARGET SCANNER <span id="t-status" class="dim">[INTACT]</span></div>
+      <pre id="t-ascii" class="rock" onclick="act('mine')" title="Click to fire drill"></pre>
       <table>
         <tbody>
-          <tr><td class="c-dim">Designation</td><td id="t-id">-</td><td class="c-dim">Size Tier</td><td id="t-size">-</td></tr>
-          <tr><td class="c-dim">Class</td><td id="t-class">-</td><td class="c-dim">Composition</td><td id="t-comp">-</td></tr>
+          <tr><td class="dim">DESIGNATION</td><td id="t-id">-</td></tr>
+          <tr><td class="dim">SIZE TIER</td><td id="t-size">-</td></tr>
+          <tr><td class="dim">CLASS</td><td id="t-class">-</td></tr>
+          <tr><td class="dim">COMPOSITION</td><td id="t-comp">-</td></tr>
+          <tr><td class="dim">MASS</td><td id="t-mass">-</td></tr>
         </tbody>
       </table>
-      <div class="meter-row" style="margin-top:10px;margin-bottom:0">
-        <span class="c-dim">MASS</span>
-        <div class="meter-track"><div id="b-mass" class="meter-fill" style="background:var(--blue);width:100%"></div></div>
-        <span id="t-mass" class="num">0/0t</span>
-      </div>
-    </section>
+    </div>
 
-    <!-- RIG SYSTEMS & CARGO -->
-    <section class="pane">
-      <div class="pane-hdr">
-        <span>RIG TELEMETRY &amp; CARGO</span>
-        <span id="c-val" class="c-green">Est. 0 cr</span>
-      </div>
-
-      <div class="meter-row">
-        <span class="c-dim">FUEL</span>
-        <div class="meter-track"><div id="b-fuel" class="meter-fill" style="background:var(--green);width:100%"></div></div>
-        <span id="s-fuel" class="num">100/100</span>
-      </div>
-      <div class="meter-row">
-        <span class="c-dim">HEAT</span>
-        <div class="meter-track"><div id="b-heat" class="meter-fill" style="background:var(--blue);width:0%"></div></div>
-        <span id="s-heat" class="num">0%</span>
-      </div>
-      <div class="meter-row">
-        <span class="c-dim">HULL</span>
-        <div class="meter-track"><div id="b-hull" class="meter-fill" style="background:var(--green);width:100%"></div></div>
-        <span id="s-hull" class="num">100/100</span>
-      </div>
-      <div class="meter-row" style="margin-bottom:12px">
-        <span class="c-dim">CARGO HOLD</span>
-        <div class="meter-track"><div id="b-cargo" class="meter-fill" style="background:var(--accent);width:0%"></div></div>
-        <span id="s-cargo" class="num">0/10t</span>
-      </div>
-
+    <!-- RIGHT: RIG & MANIFEST -->
+    <div class="col">
+      <div class="sec-title">02 // RIG TELEMETRY</div>
       <table>
-        <thead><tr><th>ORE</th><th class="num">PRICE</th><th class="num">HOLD</th><th class="num">VALUE</th></tr></thead>
+        <tbody>
+          <tr><td class="dim">FUEL</td><td id="s-fuel-bar">-</td><td id="s-fuel" class="r">-</td></tr>
+          <tr><td class="dim">HEAT</td><td id="s-heat-bar">-</td><td id="s-heat" class="r">-</td></tr>
+          <tr><td class="dim">HULL</td><td id="s-hull-bar">-</td><td id="s-hull" class="r">-</td></tr>
+          <tr><td class="dim">CARGO</td><td id="s-cargo-bar">-</td><td id="s-cargo" class="r">-</td></tr>
+        </tbody>
+      </table>
+
+      <div class="sec-title" style="margin-top:8px">03 // ORE MANIFEST <span id="c-val" class="dim">(0 CR)</span></div>
+      <table>
+        <thead><tr><th>ORE</th><th class="r">RATE</th><th class="r">HOLD</th><th class="r">VALUE</th></tr></thead>
         <tbody id="cargo-rows"></tbody>
       </table>
-
-      <div style="margin-top:auto;padding-top:8px;border-top:1px solid var(--line);display:flex;justify-content:space-between;font-size:12px" class="c-dim">
-        <span>EXTRACTED: <strong id="r-mined" style="color:var(--text)">0t</strong></span>
-        <span>CLEARED: <strong id="r-cleared" style="color:var(--text)">0</strong></span>
-        <span>COOLING: <strong id="r-cool" style="color:var(--text)">10%/tick</strong></span>
+      <div class="dim" style="margin-top:auto">
+        EXTRACTED: <span id="r-mined" style="color:var(--amber)">0t</span> &nbsp;|&nbsp;
+        CLEARED: <span id="r-cleared" style="color:var(--amber)">0</span> &nbsp;|&nbsp;
+        COOLING: <span id="r-cool" style="color:var(--amber)">-10%/tick</span>
       </div>
-    </section>
-
-    <!-- LOG -->
-    <section class="pane pane-full">
-      <div class="pane-hdr"><span>COMMS &amp; TELEMETRY LOG</span></div>
-      <div id="log-box" class="log-list"></div>
-    </section>
+    </div>
   </div>
 
-  <footer>
-    <div class="btn-group">
-      <button id="btn-mine" class="btn primary" onclick="act('mine')"><span class="k">[Space]</span>Mine</button>
-      <button id="btn-scan" class="btn" onclick="act('scan')"><span class="k">[s]</span>Scan (-5 fuel)</button>
-      <button class="btn" onclick="openStation()"><span class="k">[d]</span>Dock at Station (-10 fuel)</button>
-    </div>
-    <div class="btn-group">
-      <button class="btn" onclick="toggleCodex()"><span class="k">[?]</span>Field Guide</button>
-    </div>
-  </footer>
+  <div id="log-box" class="log"></div>
 
-  <!-- STATION DIALOG -->
-  <div id="modal-station" class="overlay hidden" onclick="if(event.target===this) closeModals()">
-    <div class="dialog">
-      <div class="pane-hdr">
-        <span class="c-accent">ORBITAL STATION // SERVICES &amp; UPGRADES</span>
-        <span id="m-credits" class="c-green">0 cr</span>
+  <div class="cmdbar">
+    <div class="cmd-list">
+      <span class="dim">CMD&gt;</span>
+      <button id="btn-mine" class="cmd" onclick="act('mine')">[SPACE] MINE</button>
+      <button id="btn-scan" class="cmd" onclick="act('scan')">[S] SCAN (-5 FUEL)</button>
+      <button class="cmd" onclick="openStation()">[D] DOCK (-10 FUEL)</button>
+      <button class="cmd" onclick="toggleCodex()">[?] CODEX</button>
+    </div>
+    <div><span class="cursor"></span></div>
+  </div>
+
+  <!-- STATION MODAL -->
+  <div id="modal-station" class="modal hidden" onclick="if(event.target===this) closeModals()">
+    <div class="modal-inner">
+      <div class="topbar" style="margin-bottom:8px">
+        <span class="inv">ORBITAL STATION // DOCKING BAY</span>
+        <span id="m-credits">0 CR</span>
       </div>
+      <div class="dim" style="margin-bottom:10px">PRESS [1-6] OR CLICK ROW TO EXECUTE. [ESC] TO UNDOCK.</div>
       <table>
-        <thead><tr><th>KEY</th><th>SERVICE</th><th>DETAIL</th><th>EFFECT</th><th class="num">COST / PAYOUT</th></tr></thead>
+        <thead><tr><th>KEY</th><th>SERVICE</th><th>DETAIL</th><th>EFFECT</th><th class="r">COST/PAYOUT</th></tr></thead>
         <tbody id="station-rows"></tbody>
       </table>
-      <div style="margin-top:12px;display:flex;justify-content:space-between;align-items:center;font-size:12px">
-        <span id="station-msg" class="c-accent"></span>
-        <button class="btn" onclick="closeModals()"><span class="k">[Esc]</span>Undock</button>
+      <div class="rule"></div>
+      <div class="topbar">
+        <span id="station-msg"></span>
+        <button class="cmd" onclick="closeModals()">[ESC] UNDOCK</button>
       </div>
     </div>
   </div>
 
-  <!-- CODEX DIALOG -->
-  <div id="modal-codex" class="overlay hidden" onclick="if(event.target===this) closeModals()">
-    <div class="dialog">
-      <div class="pane-hdr">
-        <span class="c-accent">ASTR-0 // FIELD GUIDE &amp; CODEX</span>
-        <button class="btn" onclick="closeModals()"><span class="k">[Esc]</span>Close</button>
+  <!-- CODEX MODAL -->
+  <div id="modal-codex" class="modal hidden" onclick="if(event.target===this) closeModals()">
+    <div class="modal-inner">
+      <div class="topbar" style="margin-bottom:10px">
+        <span class="inv">ASTR-0 // FIELD MANUAL</span>
+        <button class="cmd" onclick="closeModals()">[ESC] CLOSE</button>
       </div>
-      <div id="codex-body" style="font-size:12px;display:grid;grid-template-columns:1fr 1fr;gap:14px"></div>
+      <div id="codex-body"></div>
     </div>
   </div>
 
   <script>
     let lastData = null;
     let modal = null;
+
+    function asciiBar(cur, max, width) {
+      if (max <= 0) return '[' + '.'.repeat(width) + ']';
+      const filled = Math.max(0, Math.min(width, Math.round((cur / max) * width)));
+      return '[' + '#'.repeat(filled) + '.'.repeat(width - filled) + ']';
+    }
 
     async function fetchState() {
       const res = await fetch('/api/state');
@@ -377,104 +294,83 @@
       return "       .---.         \n     .' : : '.       \n    /  :   :  \\      \n    \\   : :   /      \n     '._..._.'       ";
     }
 
-    function styleLog(line) {
-      if (line.includes('Titanium')) return `<div class="c-blue">&gt; ${line}</div>`;
-      if (line.includes('Sold') || line.includes('Upgraded') || line.includes('Expanded')) return `<div class="c-green">&gt; ${line}</div>`;
-      if (line.includes('full') || line.includes('depleted') || line.includes('Need') || line.includes('Out of fuel') || line.includes('Emergency') || line.includes('OVERHEAT') || line.includes('overheated') || line.includes('critical')) return `<div class="c-red">&gt; ${line}</div>`;
-      return `<div>&gt; ${line}</div>`;
-    }
-
     function render(d) {
       lastData = d;
       const s = d.state, ship = s.Ship, t = s.Target;
 
-      document.getElementById('h-sector').textContent = s.SectorName;
-      document.getElementById('h-credits').textContent = `${ship.Credits} cr`;
-      document.getElementById('m-credits').textContent = `${ship.Credits} cr`;
-      document.getElementById('h-drill').textContent = `Lv.${ship.DrillLevel} (${d.drillPower}t/pulse)`;
+      document.getElementById('h-sector').textContent = s.SectorName.toUpperCase();
+      document.getElementById('h-drill').textContent = `LV.${ship.DrillLevel} (${d.drillPower}T/PULSE)`;
+      document.getElementById('h-credits').textContent = `${ship.Credits} CR`;
+      document.getElementById('m-credits').textContent = `${ship.Credits} CR`;
 
       const badge = document.getElementById('h-badge');
-      if (ship.Hull <= 0) { badge.textContent = 'HULL CRITICAL'; badge.className = 'tag c-red'; }
-      else if (ship.Overheated) { badge.textContent = 'OVERHEAT!'; badge.className = 'tag c-red'; }
-      else if (ship.Fuel < d.constants.scanFuelCost) { badge.textContent = 'OUT OF FUEL'; badge.className = 'tag c-red'; }
-      else if (d.cargoFree === 0) { badge.textContent = 'CARGO FULL'; badge.className = 'tag c-red'; }
-      else if (t.RemainingMass === 0) { badge.textContent = 'ROCK DEPLETED'; badge.className = 'tag c-accent'; }
-      else { badge.textContent = 'ONLINE'; badge.className = 'tag c-green'; }
+      if (ship.Hull <= 0) { badge.textContent = 'HULL CRITICAL'; badge.className = 'inv-alert'; }
+      else if (ship.Overheated) { badge.textContent = 'OVERHEAT!'; badge.className = 'inv-alert'; }
+      else if (ship.Fuel < d.constants.scanFuelCost) { badge.textContent = 'OUT OF FUEL'; badge.className = 'inv-alert'; }
+      else if (d.cargoFree === 0) { badge.textContent = 'CARGO FULL'; badge.className = 'inv-alert'; }
+      else if (t.RemainingMass === 0) { badge.textContent = 'DEPLETED'; badge.className = 'inv'; }
+      else { badge.textContent = 'ONLINE'; badge.className = 'inv'; }
 
       document.getElementById('t-ascii').textContent = rockArt(t.Class, t.RemainingMass === 0);
       document.getElementById('t-id').textContent = t.Name;
-      document.getElementById('t-size').textContent = t.SizeTier;
-      document.getElementById('t-class').textContent = t.Class;
-      document.getElementById('t-mass').textContent = `${t.RemainingMass}/${t.MaxMass}t`;
-      document.getElementById('b-mass').style.width = `${t.MaxMass > 0 ? (t.RemainingMass / t.MaxMass) * 100 : 0}%`;
-      document.getElementById('t-comp').innerHTML = `${Math.round((1 - t.TitaniumChance) * 100)}% Iron / <span class="c-blue">${Math.round(t.TitaniumChance * 100)}% Ti</span>`;
+      document.getElementById('t-size').textContent = t.SizeTier.toUpperCase();
+      document.getElementById('t-class').textContent = t.Class.toUpperCase();
+      document.getElementById('t-comp').textContent = `${Math.round((1 - t.TitaniumChance) * 100)}% IRON / ${Math.round(t.TitaniumChance * 100)}% TITANIUM`;
+      document.getElementById('t-mass').textContent = `${asciiBar(t.RemainingMass, t.MaxMass, 18)} ${t.RemainingMass}/${t.MaxMass}t`;
+      document.getElementById('t-status').textContent = t.RemainingMass === 0 ? '[DEPLETED]' : (t.RemainingMass <= t.MaxMass / 2 ? '[FRACTURED]' : '[INTACT]');
 
-      const ts = document.getElementById('t-status');
-      if (t.RemainingMass === 0) { ts.textContent = 'DEPLETED'; ts.className = 'c-red'; }
-      else if (t.RemainingMass <= t.MaxMass / 2) { ts.textContent = 'FRACTURED'; ts.className = 'c-accent'; }
-      else { ts.textContent = 'INTACT'; ts.className = 'c-green'; }
-
+      document.getElementById('s-fuel-bar').textContent = asciiBar(ship.Fuel, ship.MaxFuel, 18);
       document.getElementById('s-fuel').textContent = `${ship.Fuel}/${ship.MaxFuel}`;
-      document.getElementById('b-fuel').style.width = `${(ship.Fuel / ship.MaxFuel) * 100}%`;
-      document.getElementById('b-fuel').style.background = ship.Fuel <= 20 ? 'var(--red)' : 'var(--green)';
-
-      document.getElementById('s-heat').textContent = ship.Overheated ? `LOCKED (${ship.Heat}%)` : `${ship.Heat}%`;
-      document.getElementById('b-heat').style.width = `${(ship.Heat / ship.MaxHeat) * 100}%`;
-      document.getElementById('b-heat').style.background = (ship.Overheated || ship.Heat >= 75) ? 'var(--red)' : (ship.Heat >= 45 ? 'var(--accent)' : 'var(--blue)');
-
+      document.getElementById('s-heat-bar').textContent = asciiBar(ship.Heat, ship.MaxHeat, 18);
+      document.getElementById('s-heat').innerHTML = ship.Overheated ? `<span class="alert">LOCKED (${ship.Heat}%)</span>` : `${ship.Heat}%`;
+      document.getElementById('s-hull-bar').textContent = asciiBar(ship.Hull, ship.MaxHull, 18);
       document.getElementById('s-hull').textContent = `${ship.Hull}/${ship.MaxHull}`;
-      document.getElementById('b-hull').style.width = `${(ship.Hull / ship.MaxHull) * 100}%`;
-      document.getElementById('b-hull').style.background = ship.Hull <= 30 ? 'var(--red)' : 'var(--green)';
-
+      document.getElementById('s-cargo-bar').textContent = asciiBar(d.cargoUsed, ship.CargoCapacity, 18);
       document.getElementById('s-cargo').textContent = `${d.cargoUsed}/${ship.CargoCapacity}t`;
-      document.getElementById('b-cargo').style.width = `${(d.cargoUsed / ship.CargoCapacity) * 100}%`;
 
-      document.getElementById('c-val').textContent = `Est. ${d.cargoValue} cr`;
+      document.getElementById('c-val').textContent = `(EST. ${d.cargoValue} CR)`;
       const ironT = ship.Cargo.Iron || 0, tiT = ship.Cargo.Titanium || 0;
       document.getElementById('cargo-rows').innerHTML = `
-        <tr><td>Iron</td><td class="num">${d.ores.Iron.BaseValue} cr/t</td><td class="num">${ironT}t</td><td class="num">${ironT * d.ores.Iron.BaseValue} cr</td></tr>
-        <tr><td class="c-blue">Titanium</td><td class="num">${d.ores.Titanium.BaseValue} cr/t</td><td class="num">${tiT}t</td><td class="num">${tiT * d.ores.Titanium.BaseValue} cr</td></tr>
+        <tr><td>IRON</td><td class="r">${d.ores.Iron.BaseValue} CR/T</td><td class="r">${ironT}T</td><td class="r">${ironT * d.ores.Iron.BaseValue} CR</td></tr>
+        <tr><td>TITANIUM</td><td class="r">${d.ores.Titanium.BaseValue} CR/T</td><td class="r">${tiT}T</td><td class="r">${tiT * d.ores.Titanium.BaseValue} CR</td></tr>
       `;
-      document.getElementById('r-mined').textContent = `${s.TotalMined}t`;
+      document.getElementById('r-mined').textContent = `${s.TotalMined}T`;
       document.getElementById('r-cleared').textContent = `${s.AsteroidsCleared}`;
-      document.getElementById('r-cool').textContent = `-${d.coolingRate}%/tick`;
+      document.getElementById('r-cool').textContent = `-${d.coolingRate}%/500MS`;
 
       document.getElementById('btn-mine').disabled = ship.Overheated || ship.Hull <= 0 || t.RemainingMass === 0 || d.cargoFree === 0;
       document.getElementById('btn-scan').disabled = ship.Fuel < d.constants.scanFuelCost;
 
       const logEl = document.getElementById('log-box');
-      logEl.innerHTML = (s.Log || []).map(styleLog).join('');
+      logEl.innerHTML = (s.Log || []).map(l => {
+        const cls = (l.includes('OVERHEAT') || l.includes('critical') || l.includes('Out of fuel') || l.includes('Emergency')) ? 'alert' : '';
+        return `<div class="${cls}">&gt; ${l}</div>`;
+      }).join('');
       logEl.scrollTop = logEl.scrollHeight;
 
       document.getElementById('station-rows').innerHTML = d.stationOptions.map(o => `
-        <tr class="dialog-row ${o.ready ? '' : 'disabled'}" onclick="if(${o.ready}) act('${o.action}')">
-          <td class="c-accent">[${o.key}]</td>
-          <td><strong>${o.name}</strong></td>
+        <tr class="mrow ${o.ready ? '' : 'disabled'}" onclick="if(${o.ready}) act('${o.action}')">
+          <td>[${o.key}]</td>
+          <td>${o.name.toUpperCase()}</td>
           <td>${o.detail}</td>
-          <td class="c-dim">${o.effect}</td>
-          <td class="num ${o.ready ? 'c-green' : 'c-dim'}">${o.costLabel}</td>
+          <td class="dim">${o.effect}</td>
+          <td class="r">${o.costLabel}</td>
         </tr>
       `).join('');
-      if (d.message) document.getElementById('station-msg').textContent = d.message;
+      if (d.message) document.getElementById('station-msg').textContent = '> ' + d.message;
 
       const totalW = d.sizeTiers.reduce((a, b) => a + b.Weight, 0);
       document.getElementById('codex-body').innerHTML = `
-        <div>
-          <div class="c-accent" style="margin-bottom:6px"><strong>ASTEROID CLASSES</strong></div>
-          <table><thead><tr><th>CLASS</th><th>MASS</th><th class="num">TI%</th></tr></thead><tbody>
-            ${d.templates.map(c => `<tr><td>${c.Class}</td><td>${c.MinMass}-${c.MaxMass}t</td><td class="num">${Math.round(c.TitaniumChance * 100)}%</td></tr>`).join('')}
-          </tbody></table>
-        </div>
-        <div>
-          <div class="c-accent" style="margin-bottom:6px"><strong>BODY SIZE TIERS</strong></div>
-          <table><thead><tr><th>TIER</th><th class="num">ODDS</th><th class="num">MULT</th><th class="num">TI+</th></tr></thead><tbody>
-            ${d.sizeTiers.map(sz => `<tr><td>${sz.Name}</td><td class="num">${Math.round((sz.Weight / totalW) * 100)}%</td><td class="num">${sz.MassMult.toFixed(1)}x</td><td class="num">+${Math.round(sz.TitaniumBonus * 100)}%</td></tr>`).join('')}
-          </tbody></table>
-        </div>
-        <div style="grid-column:1/-1;border-top:1px solid var(--line);padding-top:10px">
-          <div class="c-accent" style="margin-bottom:6px"><strong>RIG RULES</strong></div>
-          <div>Scan [s]: -${d.constants.scanFuelCost} fuel, cools -${d.constants.scanCoolAmount}% heat &nbsp;|&nbsp; Mine [Space]: +${d.constants.mineHeatCost}% heat, 100% triggers OVERHEAT (-${d.constants.overheatHullDamage} hull) &nbsp;|&nbsp; Dock [d]: -${d.constants.dockFuelCost} fuel (&lt;${d.constants.dockFuelCost} triggers ${d.constants.emergencyTowFee} cr Emergency Tow)</div>
-        </div>
+        <div class="sec-title">ASTEROID CLASSES</div>
+        <table><thead><tr><th>CLASS</th><th>BASE MASS</th><th class="r">BASE TI%</th></tr></thead><tbody>
+          ${d.templates.map(c => `<tr><td>${c.Class}</td><td>${c.MinMass}-${c.MaxMass}t</td><td class="r">${Math.round(c.TitaniumChance * 100)}%</td></tr>`).join('')}
+        </tbody></table>
+        <div class="sec-title" style="margin-top:10px">BODY SIZE TIERS</div>
+        <table><thead><tr><th>TIER</th><th class="r">ODDS</th><th class="r">MULT</th><th class="r">TI BONUS</th></tr></thead><tbody>
+          ${d.sizeTiers.map(sz => `<tr><td>${sz.Name}</td><td class="r">${Math.round((sz.Weight / totalW) * 100)}%</td><td class="r">${sz.MassMult.toFixed(1)}x</td><td class="r">+${Math.round(sz.TitaniumBonus * 100)}%</td></tr>`).join('')}
+        </tbody></table>
+        <div class="rule"></div>
+        <div class="dim">SCAN [S]: -${d.constants.scanFuelCost} FUEL, -${d.constants.scanCoolAmount}% HEAT &nbsp;|&nbsp; MINE [SPACE]: +${d.constants.mineHeatCost}% HEAT (100% = OVERHEAT, -${d.constants.overheatHullDamage} HULL) &nbsp;|&nbsp; DOCK [D]: -${d.constants.dockFuelCost} FUEL (&lt;${d.constants.dockFuelCost} = ${d.constants.emergencyTowFee} CR TOW)</div>
       `;
     }
 
