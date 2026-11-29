@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ASTR-0 — Industrial Asteroid Mining Sim</title>
+  <meta name="description" content="ASTR-0 is a fast-paced industrial asteroid mining simulation built with Go and Svelte. Manage drill heat, fuel burn, corporate contracts, rig upgrades, and Orbital Bank debt." />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="navbar">
+    <div class="nav-inner">
+      <div class="nav-left">
+        <span class="brand">ASTR-0</span>
+        <nav class="nav-links" aria-label="Primary">
+          <a href="#mechanics">Mechanics</a>
+          <a href="#economy">Ores &amp; Tiers</a>
+          <a href="#upgrades">Upgrades</a>
+          <a href="#quickstart">Quick Start</a>
+        </nav>
+      </div>
+      <div class="nav-right">
+        <span class="status-pill">v0.4.0</span>
+        <a class="kbtn" style="padding:5px 10px;font-size:11px" href="https://github.com/RaihanStark/astr-0" target="_blank" rel="noreferrer">GitHub</a>
+      </div>
+    </div>
+  </header>
+
+  <div class="subbar">
+    <div class="subbar-inner">
+      <span>Sector: <strong style="color:#ddd">The Dust Ring</strong> &nbsp;&raquo;&nbsp; Frontier Mining Rig</span>
+      <span>Stack: <strong class="c-gold">Go + Embedded Svelte</strong> &nbsp;|&nbsp; Save: <strong class="c-gold">Local JSON</strong></span>
+    </div>
+  </div>
+
+  <main class="container">
+    <section class="hero">
+      <div class="hero-copy">
+        <div>
+          <div class="eyebrow">Industrial Space Mining Sim</div>
+          <h1>Mine the Dust Ring. Balance Heat, Fuel &amp; Debt.</h1>
+          <p class="lead">
+            <strong>ASTR-0</strong> is a lean, tactical asteroid mining game built with a Go simulation server and an embedded Svelte web UI. Toggle between Standard and Overcharge laser modes, chase Rich Vein surges, fulfill Corporate Contracts, and survive Orbital Bank interest before the Repo Drone arrives.
+          </p>
+        </div>
+        <div class="cta-row">
+          <a class="kbtn gold" href="#quickstart">Run Locally</a>
+          <a class="kbtn" href="https://github.com/RaihanStark/astr-0/releases" target="_blank" rel="noreferrer">Releases (v0.4.0)</a>
+          <a class="kbtn" href="https://github.com/RaihanStark/astr-0/blob/main/CHANGELOG.md" target="_blank" rel="noreferrer">Changelog</a>
+        </div>
+      </div>
+
+      <div class="box">
+        <div class="box-hdr">
+          <span>Mining Bridge — Live Rig Telemetry</span>
+          <span class="c-green mono">OVERCHARGE READY</span>
+        </div>
+        <div class="box-body rig-preview">
+          <div class="target-row">
+            <img class="slot-lg" src="./assets/asteroid.jpg" alt="Target Asteroid" />
+            <div style="flex:1">
+              <div style="display:flex;justify-content:space-between;align-items:center">
+                <strong style="color:#fff">DR-417 Ferrous Core</strong>
+                <span class="c-gold mono" style="font-size:11px">M-Type · Planetoid Core</span>
+              </div>
+              <div class="c-muted" style="font-size:11px;margin-top:2px">Rich Vein Active (2x Ore Yield) · 45% Titanium Chance</div>
+            </div>
+          </div>
+
+          <div class="stat-bar">
+            <div class="stat-lbl"><span>Target Mass</span><span>64 / 90t</span></div>
+            <div class="track"><div class="fill" style="background:var(--gold);width:71%"></div></div>
+          </div>
+
+          <div class="vitals-grid">
+            <div class="stat-bar">
+              <div class="stat-lbl"><span>Fuel</span><span>38 / 50</span></div>
+              <div class="track"><div class="fill" style="background:var(--green);width:76%"></div></div>
+            </div>
+            <div class="stat-bar">
+              <div class="stat-lbl"><span>Drill Heat</span><span>55%</span></div>
+              <div class="track"><div class="fill" style="background:var(--gold);width:55%"></div></div>
+            </div>
+            <div class="stat-bar">
+              <div class="stat-lbl"><span>Hull</span><span>100 / 100</span></div>
+              <div class="track"><div class="fill" style="background:var(--green);width:100%"></div></div>
+            </div>
+            <div class="stat-bar">
+              <div class="stat-lbl"><span>Cargo Hold</span><span>12 / 15t</span></div>
+              <div class="track"><div class="fill" style="background:var(--blue);width:80%"></div></div>
+            </div>
+          </div>
+
+          <div style="display:flex;justify-content:space-between;font-family:var(--mono);font-size:11px;padding-top:6px;border-top:1px solid #282828">
+            <span class="ilbl"><img class="slot-sm" src="./assets/iron_ore.jpg" alt="Iron" /> Iron: 7t (70 cr)</span>
+            <span class="ilbl c-blue"><img class="slot-sm" src="./assets/titanium_ore.jpg" alt="Titanium" /> Titanium: 5t (175 cr)</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="mechanics" class="grid-2">
+      <div class="box">
+        <div class="box-hdr"><span>Toggle Mining &amp; Overcharge</span><span class="c-muted mono">1000ms Loop</span></div>
+        <div class="box-body">
+          <ul class="feature-list">
+            <li><strong>Standard Mode:</strong> Burns <span class="mono c-green">2 fuel/s</span> and builds <span class="mono c-gold">+10% heat/s</span> for steady extraction.</li>
+            <li><strong>Overcharge Mode:</strong> Doubles ore yield (<span class="mono c-gold">2x</span>) at <span class="mono c-red">4 fuel/s</span> and <span class="mono c-red">+35% heat/s</span>.</li>
+            <li><strong>Overheat Lockout:</strong> Hitting <span class="mono c-red">100%</span> heat locks the drill and deals <span class="mono c-red">-25 hull</span> damage until cooled.</li>
+            <li><strong>Rich Vein Surges:</strong> Random live events double ore output while active.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="box">
+        <div class="box-hdr"><span>Corporate Contracts Board</span><span class="c-muted mono">3 Active Offers</span></div>
+        <div class="box-body">
+          <ul class="feature-list">
+            <li>Accept rotating contracts for <strong>Iron extraction</strong>, <strong>Titanium extraction</strong>, or <strong>Asteroid clearing</strong>.</li>
+            <li>Track live progress directly from the Bridge without interrupting your laser.</li>
+            <li>Claim bonus credit payouts on completion, or abandon/refresh the board for new targets.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="box">
+        <div class="box-hdr"><span>Orbital Bank &amp; Repo Seizure</span><span class="c-red mono">High Stakes</span></div>
+        <div class="box-body">
+          <ul class="feature-list">
+            <li>Borrow <span class="mono c-gold">100 cr</span> or <span class="mono c-gold">250 cr</span> (<span class="mono">+20%</span> origination fee, <span class="mono">500 cr</span> cap) to fund early upgrades.</li>
+            <li>Unpaid debt compounds <span class="mono c-red">+10% interest</span> per dock with a <span class="mono">5-dock</span> grace window.</li>
+            <li>Exceeding the grace period triggers <strong>Repo Seizure</strong>: impounds cargo and downgrades your highest module above Lv.1.</li>
+            <li>Repay any custom amount via slider, numeric input, or <span class="mono">Max</span>.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="box">
+        <div class="box-hdr"><span>Hardcore Emergency Tow</span><span class="c-muted mono">Zero-Exploit</span></div>
+        <div class="box-body">
+          <ul class="feature-list">
+            <li>Docking normally costs <span class="mono">15 fuel</span> and persists your rig's docked state across refreshes and browsers.</li>
+            <li>Running dry triggers an <strong>Emergency Tow</strong>: up to <span class="mono c-red">50 cr</span> fee, <span class="mono">30%</span> cargo impounded, <span class="mono">+15</span> emergency fuel, and <span class="mono">+25</span> hull patch.</li>
+            <li>Cannot afford the tow fee? The Orbital Bank automatically issues an emergency bailout loan.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="economy" class="grid-2">
+      <div class="box">
+        <div class="box-hdr"><span>Ore Manifest &amp; Values</span></div>
+        <table>
+          <thead>
+            <tr><th>Ore</th><th>Availability</th><th class="num">Base Value</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="ilbl"><img class="slot-sm" src="./assets/iron_ore.jpg" alt="Iron" /> <strong>Iron</strong></span></td>
+              <td class="c-muted">Primary yield across all rocks</td>
+              <td class="num c-green">10 cr/t</td>
+            </tr>
+            <tr>
+              <td><span class="ilbl"><img class="slot-sm" src="./assets/titanium_ore.jpg" alt="Titanium" /> <strong class="c-blue">Titanium</strong></span></td>
+              <td class="c-muted">15%–45% base + tier bonus</td>
+              <td class="num c-gold">35 cr/t</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="box">
+        <div class="box-hdr"><span>Body Size Tiers</span></div>
+        <table>
+          <thead>
+            <tr><th>Tier</th><th>Rarity</th><th class="num">Mass</th><th class="num">Ti Bonus</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>Fragment</strong></td><td class="c-muted">45%</td><td class="num">1.0x</td><td class="num">+0%</td></tr>
+            <tr><td><strong>Asteroid</strong></td><td class="c-muted">40%</td><td class="num">2.5x</td><td class="num">+5%</td></tr>
+            <tr><td><strong class="c-gold">Planetoid Core</strong></td><td class="c-muted">15%</td><td class="num">5.0x</td><td class="num">+10%</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="upgrades" class="box">
+      <div class="box-hdr"><span>Rig Upgrades (1.65x Exponential Scaling)</span></div>
+      <table>
+        <thead>
+          <tr><th>Module</th><th>Role</th><th>Scaling</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="ilbl"><img class="slot-md" src="./assets/laser_drill.jpg" alt="Laser Drill" /> <strong>Laser Drill</strong></span></td>
+            <td>Increases tons extracted per pulse</td>
+            <td class="c-muted">+1t/pulse per level</td>
+          </tr>
+          <tr>
+            <td><span class="ilbl"><img class="slot-md" src="./assets/cargo_bay.jpg" alt="Cargo Bay" /> <strong>Cargo Bay</strong></span></td>
+            <td>Expands ore hold capacity</td>
+            <td class="c-muted">+5t capacity per upgrade</td>
+          </tr>
+          <tr>
+            <td><span class="ilbl"><img class="slot-md" src="./assets/heatsink.jpg" alt="Heatsink" /> <strong>Heatsink</strong></span></td>
+            <td>Faster passive cooling per tick</td>
+            <td class="c-muted">+3% cooling/tick per level</td>
+          </tr>
+          <tr>
+            <td><span class="ilbl"><img class="slot-md" src="./assets/fuel_tank.jpg" alt="Fuel Tank" /> <strong>Fuel Tank</strong></span></td>
+            <td>Extends deep-belt endurance</td>
+            <td class="c-muted">+25 max fuel per upgrade</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="quickstart" class="box">
+      <div class="box-hdr"><span>Quick Start — Run Locally</span><span class="c-muted mono">Go 1.22+</span></div>
+      <div class="box-body" style="display:flex;flex-direction:column;gap:10px">
+        <p style="margin:0;color:#c8c8c8">
+          ASTR-0 ships with its Svelte frontend embedded directly inside the Go binary. Clone the repository and launch the local server:
+        </p>
+        <pre class="code-block">git clone https://github.com/RaihanStark/astr-0.git
+cd astr-0
+go run ./cmd/astr-0</pre>
+        <p style="margin:0;color:var(--muted);font-size:12px">
+          Open <span class="mono" style="color:#fff">http://127.0.0.1:8080</span> in your browser. Your rig state auto-saves to <span class="mono">~/.config/astr-0/save.json</span>.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <strong>ASTR-0</strong> v0.4.0 &nbsp;·&nbsp; Built with Go &amp; Svelte &nbsp;·&nbsp;
+    <a href="https://github.com/RaihanStark/astr-0" target="_blank" rel="noreferrer">github.com/RaihanStark/astr-0</a>
+  </footer>
+</body>
+</html>
