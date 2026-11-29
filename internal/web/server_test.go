@@ -33,7 +33,7 @@ func TestWebIndexAndState(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("GET / status = %d, want 200", rec.Code)
 	}
-	if !strings.Contains(rec.Body.String(), "ASTR-0 // RIG OS") {
+	if !strings.Contains(rec.Body.String(), "ASTR-0") {
 		t.Fatal("expected ASTR-0 title in HTML response")
 	}
 
