@@ -42,6 +42,17 @@ const (
 	FuelPricePerUnit = 1
 	// EmergencyTowFee is the maximum credit fee for towing & refueling from 0 fuel.
 	EmergencyTowFee = 25
+
+	// MineHeatCost is the drill heat generated per mining pulse.
+	MineHeatCost = 15
+	// PassiveCoolPerTick is the heat dissipated on each 500ms cooling tick.
+	PassiveCoolPerTick = 10
+	// ScanCoolAmount is passive heat dissipated while traveling to a scanned rock.
+	ScanCoolAmount = 10
+	// OverheatHullDamage is hull damage taken when the drill overheats.
+	OverheatHullDamage = 10
+	// HullRepairPricePerUnit is the credit cost per unit of hull repaired at station.
+	HullRepairPricePerUnit = 1
 )
 
 // DrillUpgradeCost returns the credit cost to upgrade from the given level.

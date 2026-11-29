@@ -7,6 +7,16 @@ import (
 
 // Mine extracts ore from the current asteroid up to drill power, remaining mass, and free cargo.
 func (s *State) Mine() string {
+	if s.Ship.Hull <= 0 {
+		msg := "Hull critical! Press [d] to dock and repair."
+		s.AddLog(msg)
+		return msg
+	}
+	if s.Ship.Overheated {
+		msg := fmt.Sprintf("Drill overheated (%d%%)! Wait for cooling or press [d] to dock.", s.Ship.Heat)
+		s.AddLog(msg)
+		return msg
+	}
 	if s.Target == nil || s.Target.RemainingMass <= 0 {
 		msg := "Target asteroid depleted. Press [s] to scan a new rock."
 		s.AddLog(msg)
@@ -58,7 +68,37 @@ func (s *State) Mine() string {
 		s.AsteroidsCleared++
 		s.AddLog(fmt.Sprintf("%s depleted! Press [s] to scan a new rock.", s.Target.Name))
 	}
+
+	s.Ship.Heat += MineHeatCost
+	if s.Ship.Heat >= s.Ship.MaxHeat {
+		s.Ship.Heat = s.Ship.MaxHeat
+		s.Ship.Overheated = true
+		s.Ship.Hull -= OverheatHullDamage
+		if s.Ship.Hull < 0 {
+			s.Ship.Hull = 0
+		}
+		overheatMsg := fmt.Sprintf("OVERHEAT! Drill locked (-%d hull). Cooling down...", OverheatHullDamage)
+		s.AddLog(overheatMsg)
+	}
 	return msg
+}
+
+// TickCool passively cools the drill each tick and clears overheat once at 0%.
+func (s *State) TickCool() bool {
+	if s.Ship.Heat == 0 && !s.Ship.Overheated {
+		return false
+	}
+
+	s.Ship.Heat -= PassiveCoolPerTick
+	if s.Ship.Heat < 0 {
+		s.Ship.Heat = 0
+	}
+
+	if s.Ship.Overheated && s.Ship.Heat == 0 {
+		s.Ship.Overheated = false
+		s.AddLog("Drill cooled to 0%. Overheat cleared!")
+	}
+	return true
 }
 
 // Scan locates a fresh asteroid in the current sector, consuming fuel.
@@ -70,13 +110,19 @@ func (s *State) Scan() string {
 	}
 
 	s.Ship.Fuel -= ScanFuelCost
+	if !s.Ship.Overheated && s.Ship.Heat > 0 {
+		s.Ship.Heat -= ScanCoolAmount
+		if s.Ship.Heat < 0 {
+			s.Ship.Heat = 0
+		}
+	}
 	s.Target = s.generateAsteroid()
 	msg := fmt.Sprintf("Scanned %s (%s, %dt) [-%d fuel].", s.Target.Name, s.Target.Class, s.Target.MaxMass, ScanFuelCost)
 	s.AddLog(msg)
 	return msg
 }
 
-// DockAndSell sells all ore in cargo and refuels the ship at the station.
+// DockAndSell sells all ore in cargo, cools the drill, refuels, and repairs hull.
 func (s *State) DockAndSell() string {
 	earned := 0
 	soldTons := 0
@@ -95,33 +141,21 @@ func (s *State) DockAndSell() string {
 		parts = append(parts, fmt.Sprintf("Sold %dt ore (+%d cr)", soldTons, earned))
 	}
 
-	needed := s.Ship.MaxFuel - s.Ship.Fuel
-	if s.Ship.Fuel == 0 {
-		fee := EmergencyTowFee
-		if s.Ship.Credits < fee {
-			fee = s.Ship.Credits
-		}
-		s.Ship.Credits -= fee
-		s.Ship.Fuel = s.Ship.MaxFuel
-		parts = append(parts, fmt.Sprintf("Emergency tow & refuel (-%d cr)", fee))
-	} else if needed > 0 {
-		affordable := s.Ship.Credits / FuelPricePerUnit
-		bought := needed
-		if affordable < bought {
-			bought = affordable
-		}
-		if bought > 0 {
-			cost := bought * FuelPricePerUnit
-			s.Ship.Credits -= cost
-			s.Ship.Fuel += bought
-			parts = append(parts, fmt.Sprintf("Refueled +%d (-%d cr)", bought, cost))
-		} else {
-			parts = append(parts, "Insufficient credits to refuel")
-		}
+	if msg := s.serviceResource(&s.Ship.Fuel, s.Ship.MaxFuel, FuelPricePerUnit, EmergencyTowFee, "Refueled", "Emergency tow & refuel", "refuel"); msg != "" {
+		parts = append(parts, msg)
+	}
+	if msg := s.serviceResource(&s.Ship.Hull, s.Ship.MaxHull, HullRepairPricePerUnit, EmergencyTowFee, "Repaired hull", "Emergency hull patch", "repair"); msg != "" {
+		parts = append(parts, msg)
+	}
+
+	if s.Ship.Heat > 0 || s.Ship.Overheated {
+		s.Ship.Heat = 0
+		s.Ship.Overheated = false
+		parts = append(parts, "Drill cooled")
 	}
 
 	if len(parts) == 0 {
-		msg := "Docked at station: cargo empty, tank full."
+		msg := "Docked at station: systems nominal."
 		s.AddLog(msg)
 		return msg
 	}
@@ -129,6 +163,34 @@ func (s *State) DockAndSell() string {
 	msg := strings.Join(parts, " | ") + "."
 	s.AddLog(msg)
 	return msg
+}
+
+func (s *State) serviceResource(current *int, max, unitPrice, emergencyFee int, actionLabel, emergencyLabel, verb string) string {
+	needed := max - *current
+	if needed <= 0 {
+		return ""
+	}
+	if *current == 0 {
+		fee := emergencyFee
+		if s.Ship.Credits < fee {
+			fee = s.Ship.Credits
+		}
+		s.Ship.Credits -= fee
+		*current = max
+		return fmt.Sprintf("%s (-%d cr)", emergencyLabel, fee)
+	}
+	affordable := s.Ship.Credits / unitPrice
+	bought := needed
+	if affordable < bought {
+		bought = affordable
+	}
+	if bought > 0 {
+		cost := bought * unitPrice
+		s.Ship.Credits -= cost
+		*current += bought
+		return fmt.Sprintf("%s +%d (-%d cr)", actionLabel, bought, cost)
+	}
+	return fmt.Sprintf("Insufficient credits to %s", verb)
 }
 
 // UpgradeDrill spends credits to increase drill level by 1.

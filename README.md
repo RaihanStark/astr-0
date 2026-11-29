@@ -14,13 +14,15 @@ go run ./cmd/astr-0
 go test ./...
 ```
 
-## Controls (V0.1)
-- `Space` (or `m`) — Mine current asteroid
-- `s` — Scan for a new asteroid
-- `d` — Dock & sell all cargo
+## Controls (V0.2)
+- `Space` (or `m`) — Mine current asteroid (generates heat; cools automatically over time)
+- `s` — Scan for a new asteroid (`-5` fuel)
+- `d` — Dock, sell cargo, cool drill, refuel & repair
 - `u` — Upgrade drill
 - `c` — Expand cargo bay
-- `q` / `Ctrl+C` — Quit
+- `q` / `Ctrl+C` — Save & quit
+
+Progress auto-saves to your user config directory (`astr-0/save.json`) on dock, upgrade, and quit, and resumes automatically on next launch.
 
 ## Project Layout
 - `cmd/astr-0/` — Application entry point

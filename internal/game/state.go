@@ -12,6 +12,11 @@ type Ship struct {
 	Credits       int
 	Fuel          int
 	MaxFuel       int
+	Heat          int
+	MaxHeat       int
+	Overheated    bool
+	Hull          int
+	MaxHull       int
 	Cargo         map[OreType]int
 	CargoCapacity int
 	DrillLevel    int
@@ -60,14 +65,15 @@ type Asteroid struct {
 
 // State holds the complete game state for ASTR-0.
 type State struct {
+	SaveVersion      int
 	SectorName       string
 	Ship             Ship
 	Target           *Asteroid
 	Log              []string
 	TotalMined       int
 	AsteroidsCleared int
+	RockCount        int
 	rng              *rand.Rand
-	rockCount        int
 }
 
 // NewState creates a fresh V0.1 game state. If rng is nil, a default source is used.
@@ -77,11 +83,17 @@ func NewState(rng *rand.Rand) *State {
 	}
 
 	s := &State{
-		SectorName: "The Dust Ring",
+		SaveVersion: CurrentSaveVersion,
+		SectorName:  "The Dust Ring",
 		Ship: Ship{
 			Credits:       0,
 			Fuel:          100,
 			MaxFuel:       100,
+			Heat:          0,
+			MaxHeat:       100,
+			Overheated:    false,
+			Hull:          100,
+			MaxHull:       100,
 			Cargo:         make(map[OreType]int),
 			CargoCapacity: 10,
 			DrillLevel:    1,
@@ -104,12 +116,12 @@ func (s *State) AddLog(msg string) {
 }
 
 func (s *State) generateAsteroid() *Asteroid {
-	s.rockCount++
+	s.RockCount++
 	tmpl := AsteroidTemplates[s.rng.Intn(len(AsteroidTemplates))]
 	mass := tmpl.MinMass + s.rng.Intn(tmpl.MaxMass-tmpl.MinMass+1)
 
 	return &Asteroid{
-		Name:           fmt.Sprintf("DR-%03d", s.rockCount),
+		Name:           fmt.Sprintf("DR-%03d", s.RockCount),
 		Class:          tmpl.Class,
 		MaxMass:        mass,
 		RemainingMass:  mass,

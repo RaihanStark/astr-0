@@ -4,6 +4,7 @@ import (
 	"math/rand"
 	"strings"
 	"testing"
+	"time"
 
 	"astr-0/internal/game"
 
@@ -18,8 +19,8 @@ func newTestModel() (Model, *game.State) {
 
 func TestModelInitAndWindowResize(t *testing.T) {
 	m, _ := newTestModel()
-	if cmd := m.Init(); cmd != nil {
-		t.Fatalf("expected nil Init cmd, got %v", cmd)
+	if cmd := m.Init(); cmd == nil {
+		t.Fatal("expected non-nil tick Init cmd")
 	}
 
 	sizes := []tea.WindowSizeMsg{
@@ -66,6 +67,17 @@ func TestModelKeybindings(t *testing.T) {
 	m = updated.(Model)
 	if state.Ship.CargoUsed() != 2 {
 		t.Fatalf("expected 'm' to mine 1t, got %dt", state.Ship.CargoUsed())
+	}
+
+	// Passive cooling tick reduces heat.
+	heatBefore := state.Ship.Heat
+	updated, tickCmd := m.Update(tickMsg(time.Now()))
+	m = updated.(Model)
+	if tickCmd == nil {
+		t.Fatal("expected tickMsg to schedule next tick cmd")
+	}
+	if state.Ship.Heat != heatBefore-game.PassiveCoolPerTick {
+		t.Fatalf("expected heat to cool from %d to %d, got %d", heatBefore, heatBefore-game.PassiveCoolPerTick, state.Ship.Heat)
 	}
 
 	// Scan with 's'

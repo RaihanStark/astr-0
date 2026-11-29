@@ -18,6 +18,12 @@ func TestNewStateDefaults(t *testing.T) {
 	if s.Ship.Fuel != 100 || s.Ship.MaxFuel != 100 {
 		t.Fatalf("expected 100/100 starting fuel, got %d/%d", s.Ship.Fuel, s.Ship.MaxFuel)
 	}
+	if s.Ship.Heat != 0 || s.Ship.MaxHeat != 100 || s.Ship.Overheated {
+		t.Fatalf("expected 0/100 cool starting heat, got %d/%d overheated=%v", s.Ship.Heat, s.Ship.MaxHeat, s.Ship.Overheated)
+	}
+	if s.Ship.Hull != 100 || s.Ship.MaxHull != 100 {
+		t.Fatalf("expected 100/100 starting hull, got %d/%d", s.Ship.Hull, s.Ship.MaxHull)
+	}
 	if s.Ship.CargoCapacity != 10 {
 		t.Fatalf("expected 10t starting cargo capacity, got %d", s.Ship.CargoCapacity)
 	}

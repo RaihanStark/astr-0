@@ -112,8 +112,8 @@ func TestDockAndSellAndRefuel(t *testing.T) {
 	s := newTestState()
 
 	emptyMsg := s.DockAndSell()
-	if !strings.Contains(emptyMsg, "empty") {
-		t.Fatalf("expected empty cargo message, got %q", emptyMsg)
+	if !strings.Contains(emptyMsg, "systems nominal") {
+		t.Fatalf("expected systems nominal message, got %q", emptyMsg)
 	}
 
 	s.Ship.Fuel = 80
@@ -248,8 +248,11 @@ func TestScanConsumesFuelAndBlocksWhenEmpty(t *testing.T) {
 func TestEndToEndGameplayLoop(t *testing.T) {
 	s := newTestState()
 
-	// Mine until cargo is full (rescanning if asteroid depletes).
+	// Mine until cargo is full (rescanning if asteroid depletes, cooling if overheated).
 	for s.Ship.CargoFree() > 0 {
+		for s.Ship.Overheated {
+			s.TickCool()
+		}
 		if s.Target.RemainingMass == 0 {
 			s.Scan()
 		}
@@ -261,12 +264,70 @@ func TestEndToEndGameplayLoop(t *testing.T) {
 	}
 
 	s.DockAndSell()
-	if s.Ship.Credits < 100 {
-		t.Fatalf("expected at least 100 cr from 10t ore, got %d", s.Ship.Credits)
+	if s.Ship.Credits < 90 {
+		t.Fatalf("expected at least 90 cr after sale/refuel/repair, got %d", s.Ship.Credits)
 	}
 
 	s.UpgradeDrill()
 	if s.Ship.DrillLevel != 2 {
 		t.Fatalf("expected Drill Lv.2 after first sale, got Lv.%d", s.Ship.DrillLevel)
+	}
+}
+
+func TestDrillHeatOverheatCoolAndHull(t *testing.T) {
+	s := newTestState()
+	s.Ship.CargoCapacity = 50
+	s.Target.RemainingMass = 50
+
+	// TickCool when already cool is a no-op.
+	if changed := s.TickCool(); changed {
+		t.Fatal("expected TickCool() to return false when already at 0 heat")
+	}
+
+	// Mine until overheat (100 / 15 -> 7th mine triggers overheat).
+	for i := 0; i < 7; i++ {
+		s.Mine()
+	}
+	if !s.Ship.Overheated || s.Ship.Heat != 100 {
+		t.Fatalf("expected overheated at 100%% heat, got overheated=%v heat=%d", s.Ship.Overheated, s.Ship.Heat)
+	}
+	if s.Ship.Hull != 100-OverheatHullDamage {
+		t.Fatalf("expected hull %d after overheat, got %d", 100-OverheatHullDamage, s.Ship.Hull)
+	}
+
+	// Further mining is blocked while overheated.
+	minedBefore := s.TotalMined
+	lockMsg := s.Mine()
+	if !strings.Contains(lockMsg, "overheated") || s.TotalMined != minedBefore {
+		t.Fatalf("expected mining blocked while overheated, got %q (mined=%d)", lockMsg, s.TotalMined)
+	}
+
+	// Partial passive cooling reduces heat but keeps overheat until 0%.
+	if changed := s.TickCool(); !changed {
+		t.Fatal("expected TickCool() to return true while cooling")
+	}
+	if s.Ship.Heat != 100-PassiveCoolPerTick || !s.Ship.Overheated {
+		t.Fatalf("expected heat=%d and still overheated, got heat=%d overheated=%v", 100-PassiveCoolPerTick, s.Ship.Heat, s.Ship.Overheated)
+	}
+
+	// Cool all the way to 0% to clear overheat.
+	for s.Ship.Heat > 0 {
+		s.TickCool()
+	}
+	if s.Ship.Overheated || s.Ship.Heat != 0 {
+		t.Fatalf("expected overheat cleared at 0%% heat, got overheated=%v heat=%d", s.Ship.Overheated, s.Ship.Heat)
+	}
+
+	// Hull critical blocks mining until docked.
+	s.Ship.Hull = 0
+	hullMsg := s.Mine()
+	if !strings.Contains(hullMsg, "Hull critical") {
+		t.Fatalf("expected hull critical message, got %q", hullMsg)
+	}
+
+	s.Ship.Credits = 10
+	dockMsg := s.DockAndSell()
+	if !strings.Contains(dockMsg, "Emergency hull patch") || s.Ship.Hull != s.Ship.MaxHull || s.Ship.Heat != 0 {
+		t.Fatalf("expected emergency hull repair and zero heat on dock, got %q (hull=%d, heat=%d)", dockMsg, s.Ship.Hull, s.Ship.Heat)
 	}
 }

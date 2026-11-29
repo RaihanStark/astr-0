@@ -3,6 +3,7 @@ package ui
 import (
 	"fmt"
 	"strings"
+	"time"
 
 	"astr-0/internal/game"
 
@@ -10,11 +11,22 @@ import (
 	"github.com/charmbracelet/lipgloss"
 )
 
+const coolTickInterval = 500 * time.Millisecond
+
+type tickMsg time.Time
+
+func tickCmd() tea.Cmd {
+	return tea.Tick(coolTickInterval, func(t time.Time) tea.Msg {
+		return tickMsg(t)
+	})
+}
+
 // Model wraps the game state and terminal dimensions for Bubble Tea.
 type Model struct {
-	state  *game.State
-	width  int
-	height int
+	state    *game.State
+	savePath string
+	width    int
+	height   int
 }
 
 // NewModel creates a Bubble Tea model backed by the given game state.
@@ -26,12 +38,26 @@ func NewModel(state *game.State) Model {
 	}
 }
 
+// SetSavePath configures a JSON path for automatic saving on dock and upgrade actions.
+func (m *Model) SetSavePath(path string) {
+	m.savePath = path
+}
+
+func (m Model) autoSave() {
+	if m.savePath != "" {
+		_ = m.state.Save(m.savePath)
+	}
+}
+
 func (m Model) Init() tea.Cmd {
-	return nil
+	return tickCmd()
 }
 
 func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
+	case tickMsg:
+		m.state.TickCool()
+		return m, tickCmd()
 	case tea.WindowSizeMsg:
 		m.width = msg.Width
 		m.height = msg.Height
@@ -45,10 +71,13 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.state.Scan()
 		case "d":
 			m.state.DockAndSell()
+			m.autoSave()
 		case "u":
 			m.state.UpgradeDrill()
+			m.autoSave()
 		case "c":
 			m.state.UpgradeCargo()
+			m.autoSave()
 		}
 	}
 	return m, nil
@@ -73,8 +102,8 @@ func (m Model) View() string {
 	//   Remaining: split between middle row (~55%) and log panel (~45%)
 	remainingH := totalH - 4
 	midOuterH := (remainingH * 55) / 100
-	if midOuterH < 12 {
-		midOuterH = 12
+	if midOuterH < 16 {
+		midOuterH = 16
 	}
 	logOuterH := remainingH - midOuterH
 	if logOuterH < 6 {
@@ -88,6 +117,10 @@ func (m Model) View() string {
 	// 1. Top HUD bar (left-aligned stats, right-aligned status badge)
 	statusBadge := creditStyle.Render("ONLINE")
 	switch {
+	case s.Ship.Hull <= 0:
+		statusBadge = warnStyle.Render("HULL CRITICAL")
+	case s.Ship.Overheated:
+		statusBadge = warnStyle.Render("OVERHEAT!")
 	case s.Ship.Fuel < game.ScanFuelCost:
 		statusBadge = warnStyle.Render("OUT OF FUEL")
 	case s.Ship.CargoFree() == 0:
@@ -99,12 +132,15 @@ func (m Model) View() string {
 	}
 
 	hudLeft := fmt.Sprintf(
-		"%s  │  %s  │  Credits: %s  │  Fuel: %d/%d  │  Cargo: %d/%dt  │  Drill: Lv.%d",
+		"%s  │  %s  │  Credits: %s  │  Fuel: %d/%d  │  Hull: %d/%d  │  Heat: %d%%  │  Cargo: %d/%dt  │  Drill: Lv.%d",
 		brandStyle.Render("ASTR-0 // RIG OS v0.2"),
 		s.SectorName,
 		creditStyle.Render(fmt.Sprintf("%d cr", s.Ship.Credits)),
 		s.Ship.Fuel,
 		s.Ship.MaxFuel,
+		s.Ship.Hull,
+		s.Ship.MaxHull,
+		s.Ship.Heat,
 		s.Ship.CargoUsed(),
 		s.Ship.CargoCapacity,
 		s.Ship.DrillLevel,
@@ -155,6 +191,27 @@ func (m Model) View() string {
 		fuelColor = colorWarning
 	}
 	fuelBar := renderColorBar(s.Ship.Fuel, s.Ship.MaxFuel, barW, fuelColor)
+
+	heatColor := colorPrimary
+	if s.Ship.Overheated || s.Ship.Heat >= 75 {
+		heatColor = colorWarning
+	} else if s.Ship.Heat >= 45 {
+		heatColor = colorAccent
+	}
+	heatBar := renderColorBar(s.Ship.Heat, s.Ship.MaxHeat, barW, heatColor)
+	heatLabel := fmt.Sprintf("%d%%", s.Ship.Heat)
+	if s.Ship.Overheated {
+		heatLabel = warnStyle.Render(fmt.Sprintf("LOCKED (%d%%)", s.Ship.Heat))
+	}
+
+	hullColor := colorSuccess
+	if s.Ship.Hull <= 30 {
+		hullColor = colorWarning
+	} else if s.Ship.Hull <= 60 {
+		hullColor = colorAccent
+	}
+	hullBar := renderColorBar(s.Ship.Hull, s.Ship.MaxHull, barW, hullColor)
+
 	drillCost := game.DrillUpgradeCost(s.Ship.DrillLevel)
 	cargoCost := game.CargoUpgradeCost(s.Ship.CargoCapacity)
 
@@ -169,6 +226,8 @@ func (m Model) View() string {
 		"",
 		titleStyle.Render("RIG TELEMETRY"),
 		fmt.Sprintf("Fuel: %s %d/%d (-%d/scan)", fuelBar, s.Ship.Fuel, s.Ship.MaxFuel, game.ScanFuelCost),
+		fmt.Sprintf("Heat: %s %s (+%d/mine)", heatBar, heatLabel, game.MineHeatCost),
+		fmt.Sprintf("Hull: %s %d/%d", hullBar, s.Ship.Hull, s.Ship.MaxHull),
 		fmt.Sprintf("  • Extracted: %dt  |  Cleared: %d", s.TotalMined, s.AsteroidsCleared),
 		"",
 		titleStyle.Render("STATION UPGRADES"),
@@ -196,7 +255,7 @@ func (m Model) View() string {
 	logPanel := boxStyle.Width(totalW - 2).Height(logOuterH - 2).Render(strings.Join(logLines, "\n"))
 
 	// 5. Footer Controls
-	help := helpStyle.Render("[Space] Mine   [s] Scan New Rock   [d] Dock & Sell   [u] Upgrade Drill   [c] Expand Cargo   [q] Quit")
+	help := helpStyle.Render("[Space] Mine   [s] Scan Rock   [d] Dock & Sell   [u] Drill   [c] Cargo   [q] Quit")
 
 	return lipgloss.JoinVertical(lipgloss.Left, hud, midRow, logPanel, help)
 }
@@ -231,7 +290,7 @@ func styleLogEntry(entry string) string {
 		return rareStyle.Render("> " + entry)
 	case strings.Contains(entry, "Sold"), strings.Contains(entry, "Upgraded"), strings.Contains(entry, "Expanded"):
 		return creditStyle.Render("> " + entry)
-	case strings.Contains(entry, "full"), strings.Contains(entry, "depleted"), strings.Contains(entry, "Need"), strings.Contains(entry, "Out of fuel"), strings.Contains(entry, "Emergency tow"), strings.Contains(entry, "Insufficient"):
+	case strings.Contains(entry, "full"), strings.Contains(entry, "depleted"), strings.Contains(entry, "Need"), strings.Contains(entry, "Out of fuel"), strings.Contains(entry, "Emergency"), strings.Contains(entry, "Insufficient"), strings.Contains(entry, "OVERHEAT"), strings.Contains(entry, "overheated"), strings.Contains(entry, "critical"):
 		return warnStyle.Render("> " + entry)
 	default:
 		return "> " + entry
