@@ -70,10 +70,10 @@ func TestWebActionsAndValidation(t *testing.T) {
 	if rec := post("mine"); rec.Code != http.StatusOK || state.Ship.CargoUsed() != 1 {
 		t.Fatalf("mine failed: code=%d cargo=%d", rec.Code, state.Ship.CargoUsed())
 	}
-	if rec := post("scan"); rec.Code != http.StatusOK || state.Ship.Fuel != 95 {
+	if rec := post("scan"); rec.Code != http.StatusOK || state.Ship.Fuel != 100-game.ScanFuelCost {
 		t.Fatalf("scan failed: code=%d fuel=%d", rec.Code, state.Ship.Fuel)
 	}
-	if rec := post("arrive"); rec.Code != http.StatusOK || state.Ship.Fuel != 85 {
+	if rec := post("arrive"); rec.Code != http.StatusOK || state.Ship.Fuel != 100-game.ScanFuelCost-game.DockFuelCost {
 		t.Fatalf("arrive failed: code=%d fuel=%d", rec.Code, state.Ship.Fuel)
 	}
 	if rec := post("sell"); rec.Code != http.StatusOK || state.Ship.CargoUsed() != 0 || state.Ship.Credits == 0 {

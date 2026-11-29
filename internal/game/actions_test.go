@@ -383,15 +383,15 @@ func TestArriveAtStationFuelAndEmergencyTow(t *testing.T) {
 
 	// Normal arrival burns DockFuelCost and cools drill.
 	msg := s.ArriveAtStation()
-	if !strings.Contains(msg, "-10 fuel") || s.Ship.Fuel != 100-DockFuelCost || s.Ship.Heat != 0 || s.Ship.Overheated {
-		t.Fatalf("expected -10 fuel and cooled drill, got %q (fuel=%d heat=%d overheated=%v)", msg, s.Ship.Fuel, s.Ship.Heat, s.Ship.Overheated)
+	if !strings.Contains(msg, "-15 fuel") || s.Ship.Fuel != 100-DockFuelCost || s.Ship.Heat != 0 || s.Ship.Overheated {
+		t.Fatalf("expected -15 fuel and cooled drill, got %q (fuel=%d heat=%d overheated=%v)", msg, s.Ship.Fuel, s.Ship.Heat, s.Ship.Overheated)
 	}
 
-	// Arrival with < DockFuelCost triggers emergency tow and tops off fuel.
+	// Arrival with < DockFuelCost triggers emergency tow and grants EmergencyFuelGrant (25), not a full tank.
 	s.Ship.Fuel = DockFuelCost - 1
 	s.Ship.Credits = 50
 	towMsg := s.ArriveAtStation()
-	if !strings.Contains(towMsg, "Emergency tow") || s.Ship.Fuel != s.Ship.MaxFuel || s.Ship.Credits != 50-EmergencyTowFee {
-		t.Fatalf("expected emergency tow (-25 cr) and full fuel, got %q (fuel=%d credits=%d)", towMsg, s.Ship.Fuel, s.Ship.Credits)
+	if !strings.Contains(towMsg, "Emergency tow") || s.Ship.Fuel != EmergencyFuelGrant || s.Ship.Credits != 50-EmergencyTowFee {
+		t.Fatalf("expected emergency tow (-25 cr) and %d fuel, got %q (fuel=%d credits=%d)", EmergencyFuelGrant, towMsg, s.Ship.Fuel, s.Ship.Credits)
 	}
 }

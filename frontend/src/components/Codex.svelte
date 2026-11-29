@@ -72,10 +72,10 @@
         <table>
           <thead><tr><th>Module</th><th>Cost Formula</th><th>Effect / Tier</th></tr></thead>
           <tbody>
-            <tr><td>Laser Drill</td><td>50 &times; level cr</td><td class="c-muted">+1t mined per pulse</td></tr>
-            <tr><td>Cargo Bay</td><td>60 &times; tier cr</td><td class="c-muted">+5t hold capacity</td></tr>
-            <tr><td>Heatsink</td><td>75 &times; level cr</td><td class="c-muted">+3% cooling / 500ms</td></tr>
-            <tr><td>Fuel Tank</td><td>80 &times; tier cr</td><td class="c-muted">+25 max fuel &amp; top-off</td></tr>
+            <tr><td>Laser Drill</td><td>50 &times; 1.65^(lv-1) cr</td><td class="c-muted">+1t mined per pulse</td></tr>
+            <tr><td>Cargo Bay</td><td>60 &times; 1.65^tier cr</td><td class="c-muted">+5t hold capacity</td></tr>
+            <tr><td>Heatsink</td><td>75 &times; 1.65^(lv-1) cr</td><td class="c-muted">+3% cooling / 500ms</td></tr>
+            <tr><td>Fuel Tank</td><td>80 &times; 1.65^tier cr</td><td class="c-muted">+25 max fuel &amp; top-off</td></tr>
           </tbody>
         </table>
       </div>
@@ -89,9 +89,9 @@
           <tbody>
             <tr><td><strong>Mine Pulse</strong></td><td>+{data.constants.mineHeatCost}% Heat</td><td class="c-muted">Extracts up to Drill Level tons; rolls Iron vs Titanium</td></tr>
             <tr><td><strong>Passive Cooling</strong></td><td>-{data.constants.passiveCoolPerTick}%+ / 500ms</td><td class="c-muted">Cools automatically (+3% per Heatsink Lv)</td></tr>
-            <tr><td><strong>Overheat (100%)</strong></td><td>-{data.constants.overheatHullDamage} Hull</td><td class="c-muted">Locks drill until Heat reaches 0% (or you dock)</td></tr>
+            <tr><td><strong>Overheat (100%)</strong></td><td>-{data.constants.overheatHullDamage} Hull</td><td class="c-muted">Locks drill until Heat reaches 0%; hull repairs at 2 cr/unit</td></tr>
             <tr><td><strong>Scan New Rock</strong></td><td>-{data.constants.scanFuelCost} Fuel</td><td class="c-muted">Locates a new asteroid and cools -{data.constants.scanCoolAmount}% Heat</td></tr>
-            <tr><td><strong>Dock at Station</strong></td><td>-{data.constants.dockFuelCost} Fuel</td><td class="c-muted">Cools drill to 0%; &lt;{data.constants.dockFuelCost} fuel triggers Emergency Tow (max {data.constants.emergencyTowFee} cr)</td></tr>
+            <tr><td><strong>Dock at Station</strong></td><td>-{data.constants.dockFuelCost} Fuel</td><td class="c-muted">Cools drill to 0%; &lt;{data.constants.dockFuelCost} fuel triggers Emergency Tow (max {data.constants.emergencyTowFee} cr, +25 fuel)</td></tr>
           </tbody>
         </table>
       </div>

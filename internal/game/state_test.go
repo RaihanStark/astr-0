@@ -106,15 +106,15 @@ func TestCostFormulas(t *testing.T) {
 	if got := DrillUpgradeCost(1); got != 50 {
 		t.Fatalf("DrillUpgradeCost(1) = %d, want 50", got)
 	}
-	if got := DrillUpgradeCost(3); got != 150 {
-		t.Fatalf("DrillUpgradeCost(3) = %d, want 150", got)
+	if got := DrillUpgradeCost(3); got != 135 {
+		t.Fatalf("DrillUpgradeCost(3) = %d, want 135", got)
 	}
 
 	if got := CargoUpgradeCost(10); got != 60 {
 		t.Fatalf("CargoUpgradeCost(10) = %d, want 60", got)
 	}
-	if got := CargoUpgradeCost(15); got != 120 {
-		t.Fatalf("CargoUpgradeCost(15) = %d, want 120", got)
+	if got := CargoUpgradeCost(15); got != 100 {
+		t.Fatalf("CargoUpgradeCost(15) = %d, want 100", got)
 	}
 	if got := CargoUpgradeCost(5); got != 60 {
 		t.Fatalf("CargoUpgradeCost(5) = %d, want 60", got)

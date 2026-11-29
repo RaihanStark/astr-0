@@ -1,5 +1,7 @@
 package game
 
+import "math"
+
 // OreType identifies a minable resource.
 type OreType string
 
@@ -52,13 +54,15 @@ var AsteroidSizeTiers = []AsteroidSizeTier{
 
 const (
 	// ScanFuelCost is the fuel consumed each time the scanner searches for a new rock.
-	ScanFuelCost = 5
+	ScanFuelCost = 10
 	// DockFuelCost is the fuel consumed when flying back to dock at the orbital station.
-	DockFuelCost = 10
+	DockFuelCost = 15
 	// FuelPricePerUnit is the credit cost per unit of fuel at the orbital station.
 	FuelPricePerUnit = 1
-	// EmergencyTowFee is the maximum credit fee for towing & refueling from 0 fuel.
+	// EmergencyTowFee is the maximum credit fee for towing & refueling from low/zero fuel.
 	EmergencyTowFee = 25
+	// EmergencyFuelGrant is the fuel granted by an emergency tow (enough to undock and scan, not a full tank).
+	EmergencyFuelGrant = 25
 
 	// MineHeatCost is the drill heat generated per mining pulse.
 	MineHeatCost = 15
@@ -67,36 +71,35 @@ const (
 	// ScanCoolAmount is passive heat dissipated while traveling to a scanned rock.
 	ScanCoolAmount = 10
 	// OverheatHullDamage is hull damage taken when the drill overheats.
-	OverheatHullDamage = 10
+	OverheatHullDamage = 15
 	// HullRepairPricePerUnit is the credit cost per unit of hull repaired at station.
-	HullRepairPricePerUnit = 1
+	HullRepairPricePerUnit = 2
 )
+
+func expCost(base, tier int) int {
+	if tier < 0 {
+		tier = 0
+	}
+	raw := float64(base) * math.Pow(1.65, float64(tier))
+	return int(math.Round(raw/5.0)) * 5
+}
 
 // DrillUpgradeCost returns the credit cost to upgrade from the given level.
 func DrillUpgradeCost(currentLevel int) int {
-	return 50 * currentLevel
+	return expCost(50, currentLevel-1)
 }
 
 // CargoUpgradeCost returns the credit cost to expand cargo capacity by +5t.
 func CargoUpgradeCost(currentCapacity int) int {
-	// Starts at 10t -> 60 cr, 15t -> 120 cr, 20t -> 180 cr...
-	tier := (currentCapacity - 10) / 5
-	if tier < 0 {
-		tier = 0
-	}
-	return 60 * (tier + 1)
+	return expCost(60, (currentCapacity-10)/5)
 }
 
 // HeatsinkUpgradeCost returns the credit cost to upgrade the heatsink from the given level.
 func HeatsinkUpgradeCost(currentLevel int) int {
-	return 75 * currentLevel
+	return expCost(75, currentLevel-1)
 }
 
 // FuelTankUpgradeCost returns the credit cost to expand fuel capacity by +25.
 func FuelTankUpgradeCost(currentMaxFuel int) int {
-	tier := (currentMaxFuel - 100) / 25
-	if tier < 0 {
-		tier = 0
-	}
-	return 80 * (tier + 1)
+	return expCost(80, (currentMaxFuel-100)/25)
 }

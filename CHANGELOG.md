@@ -4,6 +4,15 @@ All notable changes to **ASTR-0** will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.1] - 2026-11-29
+
+### Changed
+- **Exponential Upgrade Curve:** Switched all 4 rig upgrades (`Drill`, `Cargo Bay`, `Heatsink`, `Fuel Tank`) from linear scaling to `1.65x` exponential scaling (rounded to nearest `5 cr`) so mid- and late-tier upgrades scale with compounding cargo income.
+- **Fuel Economy Rebalance:** Increased `ScanFuelCost` to `10` (from `5`) and `DockFuelCost` to `15` (from `10`) so fuel management and `Fuel Tank` upgrades matter.
+- **Emergency Tow Safeguard:** Emergency Tow now grants `25` emergency fuel (instead of filling the entire `MaxFuel` tank) for `25 cr` max, closing the free-refuel exploit.
+- **Overheat Penalty:** Increased `OverheatHullDamage` to `15` (from `10`) and `HullRepairPricePerUnit` to `2 cr/unit` (from `1 cr/unit`).
+- **UI Polish:** Added `@lucide/svelte` + custom 2D painted item icons (`docs/ICONS.md`), separated Station Services and Rig Upgrades tables, added docking confirmation dialog, made layout mobile-responsive, and expanded Field Guide tables.
+
 ## [0.3.0] - 2026-11-29
 
 ### Changed

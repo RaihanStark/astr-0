@@ -127,7 +127,7 @@ func (s *State) ArriveAtStation() string {
 	var parts []string
 	if s.Ship.Fuel < DockFuelCost {
 		s.Ship.Fuel = 0
-		if msg := s.serviceResource(&s.Ship.Fuel, s.Ship.MaxFuel, FuelPricePerUnit, EmergencyTowFee, "Refueled", "Emergency tow & refuel", "refuel"); msg != "" {
+		if msg := s.serviceResource(&s.Ship.Fuel, EmergencyFuelGrant, FuelPricePerUnit, EmergencyTowFee, "Refueled", "Emergency tow (+25 fuel)", "refuel"); msg != "" {
 			parts = append(parts, msg)
 		}
 	} else {
@@ -247,7 +247,9 @@ func (s *State) serviceResource(current *int, max, unitPrice, emergencyFee int, 
 			fee = s.Ship.Credits
 		}
 		s.Ship.Credits -= fee
-		*current = max
+		if max > *current {
+			*current = max
+		}
 		return fmt.Sprintf("%s (-%d cr)", emergencyLabel, fee)
 	}
 	affordable := s.Ship.Credits / unitPrice
