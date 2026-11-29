@@ -1,6 +1,9 @@
 package game
 
-import "fmt"
+import (
+	"fmt"
+	"strings"
+)
 
 // Mine extracts ore from the current asteroid up to drill power, remaining mass, and free cargo.
 func (s *State) Mine() string {
@@ -58,22 +61,23 @@ func (s *State) Mine() string {
 	return msg
 }
 
-// Scan locates a fresh asteroid in the current sector.
+// Scan locates a fresh asteroid in the current sector, consuming fuel.
 func (s *State) Scan() string {
-	s.Target = s.generateAsteroid()
-	msg := fmt.Sprintf("Scanned %s (%s, %dt).", s.Target.Name, s.Target.Class, s.Target.MaxMass)
-	s.AddLog(msg)
-	return msg
-}
-
-// DockAndSell sells all ore in the cargo bay for credits.
-func (s *State) DockAndSell() string {
-	if s.Ship.CargoUsed() == 0 {
-		msg := "Docked at station: cargo bay is empty."
+	if s.Ship.Fuel < ScanFuelCost {
+		msg := fmt.Sprintf("Out of fuel! Need %d fuel to scan. Press [d] to dock.", ScanFuelCost)
 		s.AddLog(msg)
 		return msg
 	}
 
+	s.Ship.Fuel -= ScanFuelCost
+	s.Target = s.generateAsteroid()
+	msg := fmt.Sprintf("Scanned %s (%s, %dt) [-%d fuel].", s.Target.Name, s.Target.Class, s.Target.MaxMass, ScanFuelCost)
+	s.AddLog(msg)
+	return msg
+}
+
+// DockAndSell sells all ore in cargo and refuels the ship at the station.
+func (s *State) DockAndSell() string {
 	earned := 0
 	soldTons := 0
 	for ore, tons := range s.Ship.Cargo {
@@ -84,9 +88,45 @@ func (s *State) DockAndSell() string {
 		soldTons += tons
 		delete(s.Ship.Cargo, ore)
 	}
-
 	s.Ship.Credits += earned
-	msg := fmt.Sprintf("Sold %dt ore at station for +%d cr.", soldTons, earned)
+
+	var parts []string
+	if soldTons > 0 {
+		parts = append(parts, fmt.Sprintf("Sold %dt ore (+%d cr)", soldTons, earned))
+	}
+
+	needed := s.Ship.MaxFuel - s.Ship.Fuel
+	if s.Ship.Fuel == 0 {
+		fee := EmergencyTowFee
+		if s.Ship.Credits < fee {
+			fee = s.Ship.Credits
+		}
+		s.Ship.Credits -= fee
+		s.Ship.Fuel = s.Ship.MaxFuel
+		parts = append(parts, fmt.Sprintf("Emergency tow & refuel (-%d cr)", fee))
+	} else if needed > 0 {
+		affordable := s.Ship.Credits / FuelPricePerUnit
+		bought := needed
+		if affordable < bought {
+			bought = affordable
+		}
+		if bought > 0 {
+			cost := bought * FuelPricePerUnit
+			s.Ship.Credits -= cost
+			s.Ship.Fuel += bought
+			parts = append(parts, fmt.Sprintf("Refueled +%d (-%d cr)", bought, cost))
+		} else {
+			parts = append(parts, "Insufficient credits to refuel")
+		}
+	}
+
+	if len(parts) == 0 {
+		msg := "Docked at station: cargo empty, tank full."
+		s.AddLog(msg)
+		return msg
+	}
+
+	msg := strings.Join(parts, " | ") + "."
 	s.AddLog(msg)
 	return msg
 }

@@ -32,10 +32,10 @@
 
 ## Roadmap (Future Versions)
 
-### V0.2 — Risk & Resource Management
-- **Fuel & Refuel:** Travel/scanning consumes fuel; docking lets you refuel.
-- **Drill Heat & Hull:** Mining generates heat; overheating damages hull.
-- **Cargo Bay Upgrade:** Expand max tonnage at the station.
+### V0.2 — Risk & Resource Management *(In Progress)*
+- **Fuel & Refuel:** Scanning a new asteroid costs `5` fuel (out of `100`). Docking sells ore and refuels (`1 cr/unit`), with an emergency tow (`25 cr` max) if you run dry at `0` fuel.
+- **Drill Heat & Hull:** *(Next)* Mining generates heat; overheating damages hull.
+- **Cargo Bay Upgrade:** Expand max tonnage (`+5t`) at the station (`[c]`).
 
 ### V0.3 — Multi-Sector & Planetary Mining
 - **Star Chart View:** Travel between *The Dust Ring*, *Vesta Cluster*, *Jovian Moons*, and *Anomaly Sector*.

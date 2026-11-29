@@ -87,21 +87,27 @@ func (m Model) View() string {
 
 	// 1. Top HUD bar (left-aligned stats, right-aligned status badge)
 	statusBadge := creditStyle.Render("ONLINE")
-	if s.Ship.CargoFree() == 0 {
+	switch {
+	case s.Ship.Fuel < game.ScanFuelCost:
+		statusBadge = warnStyle.Render("OUT OF FUEL")
+	case s.Ship.CargoFree() == 0:
 		statusBadge = warnStyle.Render("CARGO FULL")
-	} else if s.Target.RemainingMass == 0 {
+	case s.Target.RemainingMass == 0:
 		statusBadge = titleStyle.Render("ROCK DEPLETED")
+	case s.Ship.Fuel <= 20:
+		statusBadge = titleStyle.Render("LOW FUEL")
 	}
 
 	hudLeft := fmt.Sprintf(
-		"%s  │  %s  │  Credits: %s  │  Cargo: %d/%dt  │  Drill: Lv.%d (%dt/pulse)",
-		brandStyle.Render("ASTR-0 // RIG OS v0.1"),
+		"%s  │  %s  │  Credits: %s  │  Fuel: %d/%d  │  Cargo: %d/%dt  │  Drill: Lv.%d",
+		brandStyle.Render("ASTR-0 // RIG OS v0.2"),
 		s.SectorName,
 		creditStyle.Render(fmt.Sprintf("%d cr", s.Ship.Credits)),
+		s.Ship.Fuel,
+		s.Ship.MaxFuel,
 		s.Ship.CargoUsed(),
 		s.Ship.CargoCapacity,
 		s.Ship.DrillLevel,
-		s.Ship.DrillPower(),
 	)
 
 	hudInnerW := totalW - 4 // minus 2 border + 2 horizontal padding
@@ -144,6 +150,11 @@ func (m Model) View() string {
 	iron := s.Ship.Cargo[game.OreIron]
 	titanium := s.Ship.Cargo[game.OreTitanium]
 	cargoBar := renderColorBar(s.Ship.CargoUsed(), s.Ship.CargoCapacity, barW, colorAccent)
+	fuelColor := colorSuccess
+	if s.Ship.Fuel <= 20 {
+		fuelColor = colorWarning
+	}
+	fuelBar := renderColorBar(s.Ship.Fuel, s.Ship.MaxFuel, barW, fuelColor)
 	drillCost := game.DrillUpgradeCost(s.Ship.DrillLevel)
 	cargoCost := game.CargoUpgradeCost(s.Ship.CargoCapacity)
 
@@ -157,8 +168,8 @@ func (m Model) View() string {
 		fmt.Sprintf("  • Titanium (%2d cr/t): %3dt", game.Ores[game.OreTitanium].BaseValue, titanium),
 		"",
 		titleStyle.Render("RIG TELEMETRY"),
-		fmt.Sprintf("  • Total Extracted:  %dt", s.TotalMined),
-		fmt.Sprintf("  • Rocks Cleared:    %d", s.AsteroidsCleared),
+		fmt.Sprintf("Fuel: %s %d/%d (-%d/scan)", fuelBar, s.Ship.Fuel, s.Ship.MaxFuel, game.ScanFuelCost),
+		fmt.Sprintf("  • Extracted: %dt  |  Cleared: %d", s.TotalMined, s.AsteroidsCleared),
 		"",
 		titleStyle.Render("STATION UPGRADES"),
 		"  " + drillLine,
@@ -220,7 +231,7 @@ func styleLogEntry(entry string) string {
 		return rareStyle.Render("> " + entry)
 	case strings.Contains(entry, "Sold"), strings.Contains(entry, "Upgraded"), strings.Contains(entry, "Expanded"):
 		return creditStyle.Render("> " + entry)
-	case strings.Contains(entry, "full"), strings.Contains(entry, "depleted"), strings.Contains(entry, "Need"):
+	case strings.Contains(entry, "full"), strings.Contains(entry, "depleted"), strings.Contains(entry, "Need"), strings.Contains(entry, "Out of fuel"), strings.Contains(entry, "Emergency tow"), strings.Contains(entry, "Insufficient"):
 		return warnStyle.Render("> " + entry)
 	default:
 		return "> " + entry

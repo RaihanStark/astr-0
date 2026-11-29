@@ -108,7 +108,7 @@ func TestMineDepletesAsteroidAndHandlesNilOrEmpty(t *testing.T) {
 	}
 }
 
-func TestDockAndSell(t *testing.T) {
+func TestDockAndSellAndRefuel(t *testing.T) {
 	s := newTestState()
 
 	emptyMsg := s.DockAndSell()
@@ -116,20 +116,49 @@ func TestDockAndSell(t *testing.T) {
 		t.Fatalf("expected empty cargo message, got %q", emptyMsg)
 	}
 
+	s.Ship.Fuel = 80
 	s.Ship.Cargo[OreIron] = 2
 	s.Ship.Cargo[OreTitanium] = 1
 
 	sellMsg := s.DockAndSell()
-	if !strings.Contains(sellMsg, "Sold 3t") {
-		t.Fatalf("expected sold 3t message, got %q", sellMsg)
+	if !strings.Contains(sellMsg, "Sold 3t") || !strings.Contains(sellMsg, "Refueled +20") {
+		t.Fatalf("expected sold + refuel message, got %q", sellMsg)
 	}
 
-	expected := 2*Ores[OreIron].BaseValue + 1*Ores[OreTitanium].BaseValue
+	expected := 2*Ores[OreIron].BaseValue + 1*Ores[OreTitanium].BaseValue - 20*FuelPricePerUnit
 	if s.Ship.Credits != expected {
-		t.Fatalf("expected %d credits, got %d", expected, s.Ship.Credits)
+		t.Fatalf("expected %d credits after refuel, got %d", expected, s.Ship.Credits)
+	}
+	if s.Ship.Fuel != s.Ship.MaxFuel {
+		t.Fatalf("expected full fuel %d, got %d", s.Ship.MaxFuel, s.Ship.Fuel)
 	}
 	if s.Ship.CargoUsed() != 0 {
 		t.Fatalf("expected empty cargo after selling, got %d", s.Ship.CargoUsed())
+	}
+}
+
+func TestDockPartialRefuelAndEmergencyTow(t *testing.T) {
+	s := newTestState()
+	s.Ship.Fuel = 50
+	s.Ship.Credits = 10
+
+	msg := s.DockAndSell()
+	if !strings.Contains(msg, "Refueled +10") {
+		t.Fatalf("expected partial refuel message, got %q", msg)
+	}
+	if s.Ship.Fuel != 60 || s.Ship.Credits != 0 {
+		t.Fatalf("expected 60 fuel and 0 credits, got fuel=%d credits=%d", s.Ship.Fuel, s.Ship.Credits)
+	}
+
+	// Emergency tow at 0 fuel with 10 credits (< EmergencyTowFee) should not go negative.
+	s.Ship.Fuel = 0
+	s.Ship.Credits = 10
+	towMsg := s.DockAndSell()
+	if !strings.Contains(towMsg, "Emergency tow") {
+		t.Fatalf("expected emergency tow message, got %q", towMsg)
+	}
+	if s.Ship.Fuel != s.Ship.MaxFuel || s.Ship.Credits != 0 {
+		t.Fatalf("expected full fuel and 0 credits after tow, got fuel=%d credits=%d", s.Ship.Fuel, s.Ship.Credits)
 	}
 }
 
@@ -185,7 +214,7 @@ func TestUpgradeCargo(t *testing.T) {
 	}
 }
 
-func TestScanReplacesTargetWithValidTemplate(t *testing.T) {
+func TestScanConsumesFuelAndBlocksWhenEmpty(t *testing.T) {
 	s := newTestState()
 	first := s.Target.Name
 
@@ -197,6 +226,22 @@ func TestScanReplacesTargetWithValidTemplate(t *testing.T) {
 		if s.Target.MaxMass <= 0 || s.Target.RemainingMass != s.Target.MaxMass {
 			t.Fatalf("expected valid full mass on scanned asteroid, got %d/%d", s.Target.RemainingMass, s.Target.MaxMass)
 		}
+	}
+
+	wantFuel := 100 - 10*ScanFuelCost
+	if s.Ship.Fuel != wantFuel {
+		t.Fatalf("expected %d fuel after 10 scans, got %d", wantFuel, s.Ship.Fuel)
+	}
+
+	// Drain below ScanFuelCost and verify scan is blocked.
+	s.Ship.Fuel = ScanFuelCost - 1
+	lockedTarget := s.Target.Name
+	msg := s.Scan()
+	if !strings.Contains(msg, "Out of fuel") {
+		t.Fatalf("expected out of fuel message, got %q", msg)
+	}
+	if s.Target.Name != lockedTarget {
+		t.Fatalf("expected target to remain %s when out of fuel, got %s", lockedTarget, s.Target.Name)
 	}
 }
 

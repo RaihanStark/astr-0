@@ -15,6 +15,9 @@ func TestNewStateDefaults(t *testing.T) {
 	if s.Ship.Credits != 0 {
 		t.Fatalf("expected 0 starting credits, got %d", s.Ship.Credits)
 	}
+	if s.Ship.Fuel != 100 || s.Ship.MaxFuel != 100 {
+		t.Fatalf("expected 100/100 starting fuel, got %d/%d", s.Ship.Fuel, s.Ship.MaxFuel)
+	}
 	if s.Ship.CargoCapacity != 10 {
 		t.Fatalf("expected 10t starting cargo capacity, got %d", s.Ship.CargoCapacity)
 	}

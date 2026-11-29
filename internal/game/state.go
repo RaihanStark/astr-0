@@ -10,6 +10,8 @@ const maxLogEntries = 20
 // Ship represents the player's mining vessel.
 type Ship struct {
 	Credits       int
+	Fuel          int
+	MaxFuel       int
 	Cargo         map[OreType]int
 	CargoCapacity int
 	DrillLevel    int
@@ -78,6 +80,8 @@ func NewState(rng *rand.Rand) *State {
 		SectorName: "The Dust Ring",
 		Ship: Ship{
 			Credits:       0,
+			Fuel:          100,
+			MaxFuel:       100,
 			Cargo:         make(map[OreType]int),
 			CargoCapacity: 10,
 			DrillLevel:    1,

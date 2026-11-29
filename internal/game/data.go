@@ -35,6 +35,15 @@ var AsteroidTemplates = []AsteroidTemplate{
 	{Class: "M-Type (Metallic)", MinMass: 10, MaxMass: 18, TitaniumChance: 0.45},
 }
 
+const (
+	// ScanFuelCost is the fuel consumed each time the scanner searches for a new rock.
+	ScanFuelCost = 5
+	// FuelPricePerUnit is the credit cost per unit of fuel at the orbital station.
+	FuelPricePerUnit = 1
+	// EmergencyTowFee is the maximum credit fee for towing & refueling from 0 fuel.
+	EmergencyTowFee = 25
+)
+
 // DrillUpgradeCost returns the credit cost to upgrade from the given level.
 func DrillUpgradeCost(currentLevel int) int {
 	return 50 * currentLevel

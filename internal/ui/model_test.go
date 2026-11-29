@@ -32,8 +32,11 @@ func TestModelInitAndWindowResize(t *testing.T) {
 		updated, _ := m.Update(sz)
 		m = updated.(Model)
 		view := m.View()
-		if !strings.Contains(view, "ASTR-0 // RIG OS v0.1") {
+		if !strings.Contains(view, "ASTR-0 // RIG OS") {
 			t.Fatalf("expected header in view for size %dx%d", sz.Width, sz.Height)
+		}
+		if !strings.Contains(view, "Fuel:") {
+			t.Fatalf("expected Fuel telemetry in view for size %dx%d", sz.Width, sz.Height)
 		}
 		if !strings.Contains(view, "TARGET SCANNER") {
 			t.Fatalf("expected TARGET SCANNER in view for size %dx%d", sz.Width, sz.Height)
