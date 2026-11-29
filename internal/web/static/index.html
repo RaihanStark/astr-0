@@ -276,9 +276,9 @@
     <div class="nav-inner">
       <div class="nav-links">
         <span class="brand">ASTR-0 // RIG OS</span>
-        <button id="nav-bridge" class="nav-tab active" onclick="setView('bridge')">Bridge [1]</button>
-        <button id="nav-station" class="nav-tab" onclick="openStation()">Orbital Station [d]</button>
-        <button id="nav-codex" class="nav-tab" onclick="setView('codex')">Field Guide [?]</button>
+        <button id="nav-bridge" class="nav-tab active" onclick="setView('bridge')">Bridge</button>
+        <button id="nav-station" class="nav-tab" onclick="openStation()">Orbital Station</button>
+        <button id="nav-codex" class="nav-tab" onclick="setView('codex')">Field Guide</button>
       </div>
       <div style="display:flex;align-items:center;gap:12px;font-size:12px">
         <span class="c-muted">Sector: <strong id="h-sector" style="color:#fff">The Dust Ring</strong></span>
@@ -345,13 +345,13 @@
             <div id="result-title" class="result-title">EXTRACTED!</div>
             <div id="result-msg" style="font-size:12px;margin-top:2px"></div>
           </div>
-          <button class="kbtn" style="padding:4px 10px" onclick="hideBanner()">Close [x]</button>
+          <button class="kbtn" style="padding:4px 10px" onclick="hideBanner()">Close</button>
         </div>
 
         <div class="action-deck">
-          <button id="btn-mine" class="kbtn gold" onclick="act('mine')">Mine Pulse<small>[Space] +15% Heat</small></button>
-          <button id="btn-scan" class="kbtn blue" onclick="act('scan')">Scan New Rock<small>[s] -5 Fuel</small></button>
-          <button class="kbtn" onclick="openStation()">Dock at Station<small>[d] -10 Fuel</small></button>
+          <button id="btn-mine" class="kbtn gold" onclick="act('mine')">Mine Pulse<small>+15% Heat</small></button>
+          <button id="btn-scan" class="kbtn blue" onclick="act('scan')">Scan New Rock<small>-5 Fuel</small></button>
+          <button class="kbtn" onclick="openStation()">Dock at Station<small>-10 Fuel</small></button>
         </div>
 
         <div class="box">
@@ -391,7 +391,7 @@
         <div class="box">
           <div class="box-hdr">
             <span>Orbital Station // Loadout &amp; Services</span>
-            <button class="kbtn" style="padding:3px 10px" onclick="setView('bridge')">Undock [Esc]</button>
+            <button class="kbtn" style="padding:3px 10px" onclick="setView('bridge')">Undock</button>
           </div>
           <div class="box-body" style="display:grid;grid-template-columns:230px 1fr;gap:12px">
             <div class="box" style="background:#141414">
@@ -403,7 +403,7 @@
             <div>
               <div id="station-msg" class="c-gold" style="font-size:12px;margin-bottom:8px">Drill cooled to 0%.</div>
               <table>
-                <thead><tr><th>Key</th><th>Service / Upgrade</th><th>Tier</th><th>Effect</th><th class="num">Cost / Payout</th><th class="num">Action</th></tr></thead>
+                <thead><tr><th>Service / Upgrade</th><th>Tier</th><th>Effect</th><th class="num">Cost / Payout</th><th class="num">Action</th></tr></thead>
                 <tbody id="station-rows"></tbody>
               </table>
             </div>
@@ -416,7 +416,7 @@
         <div class="box">
           <div class="box-hdr">
             <span>Field Guide &amp; Codex</span>
-            <button class="kbtn" style="padding:3px 10px" onclick="setView('bridge')">Close [Esc]</button>
+            <button class="kbtn" style="padding:3px 10px" onclick="setView('bridge')">Close</button>
           </div>
           <div class="box-body" style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
             <div>
@@ -573,7 +573,6 @@
       `;
       document.getElementById('station-rows').innerHTML = d.stationOptions.map(o => `
         <tr>
-          <td class="c-gold">[${o.key}]</td>
           <td><strong>${o.name}</strong></td>
           <td>${o.detail}</td>
           <td class="c-muted">${o.effect}</td>
@@ -591,27 +590,11 @@
         `<tr><td>${sz.Name}</td><td class="num">${Math.round((sz.Weight / totalW) * 100)}%</td><td class="num">${sz.MassMult.toFixed(1)}x</td><td class="num">+${Math.round(sz.TitaniumBonus * 100)}%</td></tr>`
       ).join('');
       document.getElementById('codex-rules').innerHTML = [
-        `• <strong>Scan [s]:</strong> -${d.constants.scanFuelCost} fuel, cools -${d.constants.scanCoolAmount}% heat`,
-        `• <strong>Mine [Space]:</strong> +${d.constants.mineHeatCost}% heat/pulse; 100% triggers OVERHEAT (-${d.constants.overheatHullDamage} hull)`,
-        `• <strong>Dock [d]:</strong> -${d.constants.dockFuelCost} fuel, cools drill, opens Station (&lt;${d.constants.dockFuelCost} fuel triggers ${d.constants.emergencyTowFee} cr Emergency Tow)`
+        `• <strong>Scan:</strong> -${d.constants.scanFuelCost} fuel, cools -${d.constants.scanCoolAmount}% heat`,
+        `• <strong>Mine:</strong> +${d.constants.mineHeatCost}% heat/pulse; 100% triggers OVERHEAT (-${d.constants.overheatHullDamage} hull)`,
+        `• <strong>Dock:</strong> -${d.constants.dockFuelCost} fuel, cools drill, opens Station (&lt;${d.constants.dockFuelCost} fuel triggers ${d.constants.emergencyTowFee} cr Emergency Tow)`
       ].join('<br>');
     }
-
-    document.addEventListener('keydown', (e) => {
-      if (e.key === '?') { e.preventDefault(); setView(currentView === 'codex' ? 'bridge' : 'codex'); return; }
-      if (e.key === 'Escape') { setView('bridge'); return; }
-      if (e.key === '1' && currentView !== 'station') { setView('bridge'); return; }
-      if (e.key === 'd') { openStation(); return; }
-      if (currentView === 'bridge') {
-        if (e.key === ' ' || e.key === 'm') { e.preventDefault(); act('mine'); }
-        if (e.key === 's') { act('scan'); }
-      } else if (currentView === 'station' && lastData) {
-        const idx = parseInt(e.key, 10) - 1;
-        if (idx >= 0 && idx < lastData.stationOptions.length && lastData.stationOptions[idx].ready) {
-          act(lastData.stationOptions[idx].action);
-        }
-      }
-    });
 
     fetchState();
     setInterval(fetchState, 500);
