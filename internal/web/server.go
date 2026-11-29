@@ -4,6 +4,7 @@ import (
 	"embed"
 	"encoding/json"
 	"fmt"
+	"io/fs"
 	"net/http"
 	"sync"
 	"time"
@@ -11,8 +12,8 @@ import (
 	"astr-0/internal/game"
 )
 
-//go:embed static/index.html
-var staticFS embed.FS
+//go:embed all:dist
+var distFS embed.FS
 
 // Server serves the ASTR-0 web dashboard and JSON API.
 type Server struct {
@@ -59,20 +60,13 @@ func (s *Server) coolLoop() {
 // Handler returns the HTTP handler for the web UI and API endpoints.
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /", s.handleIndex)
+	sub, err := fs.Sub(distFS, "dist")
+	if err == nil {
+		mux.Handle("/", http.FileServer(http.FS(sub)))
+	}
 	mux.HandleFunc("GET /api/state", s.handleGetState)
 	mux.HandleFunc("POST /api/action", s.handleAction)
 	return mux
-}
-
-func (s *Server) handleIndex(w http.ResponseWriter, r *http.Request) {
-	data, err := staticFS.ReadFile("static/index.html")
-	if err != nil {
-		http.Error(w, "ui asset missing", http.StatusInternalServerError)
-		return
-	}
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	_, _ = w.Write(data)
 }
 
 func (s *Server) handleGetState(w http.ResponseWriter, r *http.Request) {

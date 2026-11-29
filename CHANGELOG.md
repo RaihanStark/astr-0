@@ -4,6 +4,17 @@ All notable changes to **ASTR-0** will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2026-11-29
+
+### Changed
+- **Web-First Pivot (Go + Svelte):** Replaced the Bubble Tea TUI (`internal/ui`, `cmd/astr-0-web`) with a Svelte + Vite frontend (`frontend/`) embedded into the default `cmd/astr-0` Go binary (`internal/web/dist`).
+- **Torn.com + KanoPlay Hybrid UI:** Added top navigation (`Bridge`, `Orbital Station`, `Field Guide`), Torn-style `Rig Summary` / `Vitals` / `Ore Manifest` sidebar, boss-style Target Mass HP bar, and critical-only alert banners.
+
+### Added
+- **Body Size Tiers:** Scanned bodies now roll `Fragment` (`1.0x`), `Asteroid` (`2.5x`, `+5%` Ti), or `Planetoid Core` (`5.0x`, `+10%` Ti).
+- **Orbital Station & Upgrades:** Unified docking, cargo selling, refuel/repair (`-10` fuel to dock), and 4 upgrades (`Laser Drill`, `Cargo Bay`, `Heatsink`, `Fuel Tank`) into the Orbital Station view.
+- **Save Migration v2:** Added `v1 -> v2` migration in `internal/game/save.go` for `HeatsinkLevel` and `SizeTier`.
+
 ## [0.2.0] - 2026-11-29
 
 ### Added

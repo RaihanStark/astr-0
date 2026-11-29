@@ -1,18 +1,20 @@
 # ASTR-0
 
-A lean, extensible terminal-based asteroid and planetary mining game written in Go with [Bubble Tea](https://github.com/charmbracelet/bubbletea) and [Lip Gloss](https://github.com/charmbracelet/lipgloss).
+A browser-based asteroid and planetary mining management game built with **Go** and **Svelte**.
 
 ## Run
 
-**Terminal (TUI):**
 ```bash
 go run ./cmd/astr-0
+# Open http://127.0.0.1:8080
 ```
 
-**Web Dashboard (Browser / Mouse + Keyboard):**
+## Frontend Development
+
 ```bash
-go run ./cmd/astr-0-web
-# Open http://127.0.0.1:8080
+cd frontend
+npm install
+npm run build   # builds into internal/web/dist for go:embed
 ```
 
 ## Test
@@ -21,19 +23,12 @@ go run ./cmd/astr-0-web
 go test ./...
 ```
 
-## Controls
-- `Space` (or `m`) — Mine current asteroid (generates heat; cools automatically over time)
-- `s` — Scan for a new asteroid (`-5` fuel)
-- `d` — Dock at Orbital Station (sell cargo, refuel/repair, and buy upgrades; `↑/↓` or `j/k`, `Enter` or `1-6`, `Esc`/`d` to undock)
-- `?` — Toggle in-game Field Guide & Codex
-- `q` / `Ctrl+C` — Save & quit
-
+## Save Data
 Progress auto-saves to your user config directory (`astr-0/save.json`) on dock, upgrade, and quit, and resumes automatically on next launch.
 
 ## Project Layout
-- `cmd/astr-0/` — Terminal TUI entry point
-- `cmd/astr-0-web/` — Local Web Dashboard entry point
+- `cmd/astr-0/` — Default web game server entry point
+- `frontend/` — Svelte + Vite UI source (builds to `internal/web/dist`)
 - `internal/game/` — Pure game state, data tables, and actions
-- `internal/ui/` — Bubble Tea model and Lip Gloss styling
-- `internal/web/` — Embedded HTML/CSS/JS dashboard and HTTP JSON API
+- `internal/web/` — HTTP JSON API and embedded Svelte frontend
 - `docs/DESIGN.md` — Living game design document & roadmap
