@@ -35,6 +35,21 @@ var AsteroidTemplates = []AsteroidTemplate{
 	{Class: "M-Type (Metallic)", MinMass: 10, MaxMass: 18, TitaniumChance: 0.45},
 }
 
+// AsteroidSizeTier defines a size multiplier and rarity weight for scanned bodies.
+type AsteroidSizeTier struct {
+	Name          string
+	Weight        int
+	MassMult      float64
+	TitaniumBonus float64
+}
+
+// AsteroidSizeTiers lists the size tiers rolled during scanning.
+var AsteroidSizeTiers = []AsteroidSizeTier{
+	{Name: "Fragment", Weight: 45, MassMult: 1.0, TitaniumBonus: 0.00},
+	{Name: "Asteroid", Weight: 40, MassMult: 2.5, TitaniumBonus: 0.05},
+	{Name: "Planetoid Core", Weight: 15, MassMult: 5.0, TitaniumBonus: 0.10},
+}
+
 const (
 	// ScanFuelCost is the fuel consumed each time the scanner searches for a new rock.
 	ScanFuelCost = 5
@@ -68,4 +83,18 @@ func CargoUpgradeCost(currentCapacity int) int {
 		tier = 0
 	}
 	return 60 * (tier + 1)
+}
+
+// HeatsinkUpgradeCost returns the credit cost to upgrade the heatsink from the given level.
+func HeatsinkUpgradeCost(currentLevel int) int {
+	return 75 * currentLevel
+}
+
+// FuelTankUpgradeCost returns the credit cost to expand fuel capacity by +25.
+func FuelTankUpgradeCost(currentMaxFuel int) int {
+	tier := (currentMaxFuel - 100) / 25
+	if tier < 0 {
+		tier = 0
+	}
+	return 80 * (tier + 1)
 }

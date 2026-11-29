@@ -20,6 +20,7 @@ type Ship struct {
 	Cargo         map[OreType]int
 	CargoCapacity int
 	DrillLevel    int
+	HeatsinkLevel int
 }
 
 // CargoUsed returns total tons currently stored in the cargo bay.
@@ -45,6 +46,15 @@ func (s *Ship) DrillPower() int {
 	return s.DrillLevel
 }
 
+// CoolingRate returns heat dissipated per 500ms tick.
+func (s *Ship) CoolingRate() int {
+	lvl := s.HeatsinkLevel
+	if lvl < 1 {
+		lvl = 1
+	}
+	return PassiveCoolPerTick + (lvl-1)*3
+}
+
 // CargoValue returns the total credit value of all ores currently in cargo.
 func (s *Ship) CargoValue() int {
 	total := 0
@@ -58,6 +68,7 @@ func (s *Ship) CargoValue() int {
 type Asteroid struct {
 	Name           string
 	Class          string
+	SizeTier       string
 	MaxMass        int
 	RemainingMass  int
 	TitaniumChance float64
@@ -97,6 +108,7 @@ func NewState(rng *rand.Rand) *State {
 			Cargo:         make(map[OreType]int),
 			CargoCapacity: 10,
 			DrillLevel:    1,
+			HeatsinkLevel: 1,
 		},
 		rng: rng,
 	}
@@ -118,13 +130,41 @@ func (s *State) AddLog(msg string) {
 func (s *State) generateAsteroid() *Asteroid {
 	s.RockCount++
 	tmpl := AsteroidTemplates[s.rng.Intn(len(AsteroidTemplates))]
-	mass := tmpl.MinMass + s.rng.Intn(tmpl.MaxMass-tmpl.MinMass+1)
+	size := s.pickSizeTier()
+
+	baseMass := tmpl.MinMass + s.rng.Intn(tmpl.MaxMass-tmpl.MinMass+1)
+	mass := int(float64(baseMass) * size.MassMult)
+	if mass < 1 {
+		mass = 1
+	}
+
+	tiChance := tmpl.TitaniumChance + size.TitaniumBonus
+	if tiChance > 0.90 {
+		tiChance = 0.90
+	}
 
 	return &Asteroid{
 		Name:           fmt.Sprintf("DR-%03d", s.RockCount),
 		Class:          tmpl.Class,
+		SizeTier:       size.Name,
 		MaxMass:        mass,
 		RemainingMass:  mass,
-		TitaniumChance: tmpl.TitaniumChance,
+		TitaniumChance: tiChance,
 	}
+}
+
+func (s *State) pickSizeTier() AsteroidSizeTier {
+	totalWeight := 0
+	for _, tier := range AsteroidSizeTiers {
+		totalWeight += tier.Weight
+	}
+	roll := s.rng.Intn(totalWeight)
+	acc := 0
+	for _, tier := range AsteroidSizeTiers {
+		acc += tier.Weight
+		if roll < acc {
+			return tier
+		}
+	}
+	return AsteroidSizeTiers[0]
 }

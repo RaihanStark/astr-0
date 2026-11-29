@@ -214,6 +214,50 @@ func TestUpgradeCargo(t *testing.T) {
 	}
 }
 
+func TestUpgradeHeatsinkAndFuelTank(t *testing.T) {
+	s := newTestState()
+
+	// Insufficient credits check
+	s.Ship.Credits = 10
+	if msg := s.UpgradeHeatsink(); !strings.Contains(msg, "Need") || s.Ship.HeatsinkLevel != 1 {
+		t.Fatalf("expected heatsink upgrade to fail, got %q (lv=%d)", msg, s.Ship.HeatsinkLevel)
+	}
+	if msg := s.UpgradeFuelTank(); !strings.Contains(msg, "Need") || s.Ship.MaxFuel != 100 {
+		t.Fatalf("expected fuel tank upgrade to fail, got %q (max=%d)", msg, s.Ship.MaxFuel)
+	}
+
+	// Sufficient credits check
+	s.Ship.Credits = HeatsinkUpgradeCost(1) + FuelTankUpgradeCost(100)
+	s.Ship.Fuel = 80
+
+	if msg := s.UpgradeHeatsink(); !strings.Contains(msg, "Lv.2") || s.Ship.HeatsinkLevel != 2 {
+		t.Fatalf("expected heatsink Lv.2, got %q (lv=%d)", msg, s.Ship.HeatsinkLevel)
+	}
+	if s.Ship.CoolingRate() <= PassiveCoolPerTick {
+		t.Fatalf("expected faster cooling rate at Lv.2, got %d", s.Ship.CoolingRate())
+	}
+
+	if msg := s.UpgradeFuelTank(); !strings.Contains(msg, "125") || s.Ship.MaxFuel != 125 || s.Ship.Fuel != 105 {
+		t.Fatalf("expected max fuel 125 and fuel 105, got %q (fuel=%d/%d)", msg, s.Ship.Fuel, s.Ship.MaxFuel)
+	}
+	if s.Ship.Credits != 0 {
+		t.Fatalf("expected 0 credits remaining, got %d", s.Ship.Credits)
+	}
+}
+
+func TestScanGeneratesMultipleSizeTiers(t *testing.T) {
+	s := newTestState()
+	s.Ship.Fuel = 500
+	seen := make(map[string]bool)
+	for i := 0; i < 30; i++ {
+		s.Scan()
+		seen[s.Target.SizeTier] = true
+	}
+	if len(seen) < 2 {
+		t.Fatalf("expected multiple asteroid size tiers over 30 scans, saw %v", seen)
+	}
+}
+
 func TestScanConsumesFuelAndBlocksWhenEmpty(t *testing.T) {
 	s := newTestState()
 	first := s.Target.Name

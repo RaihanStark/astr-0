@@ -20,6 +20,8 @@ go test ./...
 - `d` — Dock, sell cargo, cool drill, refuel & repair
 - `u` — Upgrade drill
 - `c` — Expand cargo bay
+- `h` — Upgrade heatsink (faster passive cooling)
+- `f` — Expand fuel tank (`+25` capacity)
 - `q` / `Ctrl+C` — Save & quit
 
 Progress auto-saves to your user config directory (`astr-0/save.json`) on dock, upgrade, and quit, and resumes automatically on next launch.

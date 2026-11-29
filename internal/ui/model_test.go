@@ -109,6 +109,19 @@ func TestModelKeybindings(t *testing.T) {
 		t.Fatalf("expected 'c' to upgrade cargo to 15t, got %dt", state.Ship.CargoCapacity)
 	}
 
+	state.Ship.Credits = 200
+	updated, _ = m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'h'}})
+	m = updated.(Model)
+	if state.Ship.HeatsinkLevel != 2 {
+		t.Fatalf("expected 'h' to upgrade heatsink to Lv.2, got Lv.%d", state.Ship.HeatsinkLevel)
+	}
+
+	updated, _ = m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'f'}})
+	m = updated.(Model)
+	if state.Ship.MaxFuel != 125 {
+		t.Fatalf("expected 'f' to expand fuel tank to 125, got %d", state.Ship.MaxFuel)
+	}
+
 	// Quit with 'q' and Ctrl+C
 	_, cmd := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'q'}})
 	if cmd == nil {

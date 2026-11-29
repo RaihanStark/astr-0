@@ -89,7 +89,7 @@ func (s *State) TickCool() bool {
 		return false
 	}
 
-	s.Ship.Heat -= PassiveCoolPerTick
+	s.Ship.Heat -= s.Ship.CoolingRate()
 	if s.Ship.Heat < 0 {
 		s.Ship.Heat = 0
 	}
@@ -117,7 +117,7 @@ func (s *State) Scan() string {
 		}
 	}
 	s.Target = s.generateAsteroid()
-	msg := fmt.Sprintf("Scanned %s (%s, %dt) [-%d fuel].", s.Target.Name, s.Target.Class, s.Target.MaxMass, ScanFuelCost)
+	msg := fmt.Sprintf("Scanned %s (%s • %s, %dt) [-%d fuel].", s.Target.Name, s.Target.SizeTier, s.Target.Class, s.Target.MaxMass, ScanFuelCost)
 	s.AddLog(msg)
 	return msg
 }
@@ -221,6 +221,42 @@ func (s *State) UpgradeCargo() string {
 	s.Ship.Credits -= cost
 	s.Ship.CargoCapacity += 5
 	msg := fmt.Sprintf("Expanded Cargo Bay to %dt (-%d cr).", s.Ship.CargoCapacity, cost)
+	s.AddLog(msg)
+	return msg
+}
+
+// UpgradeHeatsink spends credits to improve passive drill cooling rate.
+func (s *State) UpgradeHeatsink() string {
+	cost := HeatsinkUpgradeCost(s.Ship.HeatsinkLevel)
+	if s.Ship.Credits < cost {
+		msg := fmt.Sprintf("Need %d cr to upgrade heatsink (have %d cr).", cost, s.Ship.Credits)
+		s.AddLog(msg)
+		return msg
+	}
+
+	s.Ship.Credits -= cost
+	s.Ship.HeatsinkLevel++
+	msg := fmt.Sprintf("Upgraded Heatsink to Lv.%d (%d%%/tick, -%d cr).", s.Ship.HeatsinkLevel, s.Ship.CoolingRate(), cost)
+	s.AddLog(msg)
+	return msg
+}
+
+// UpgradeFuelTank spends credits to expand max fuel capacity by +25 and top off the added space.
+func (s *State) UpgradeFuelTank() string {
+	cost := FuelTankUpgradeCost(s.Ship.MaxFuel)
+	if s.Ship.Credits < cost {
+		msg := fmt.Sprintf("Need %d cr to expand fuel tank (have %d cr).", cost, s.Ship.Credits)
+		s.AddLog(msg)
+		return msg
+	}
+
+	s.Ship.Credits -= cost
+	s.Ship.MaxFuel += 25
+	s.Ship.Fuel += 25
+	if s.Ship.Fuel > s.Ship.MaxFuel {
+		s.Ship.Fuel = s.Ship.MaxFuel
+	}
+	msg := fmt.Sprintf("Expanded Fuel Tank to %d (-%d cr).", s.Ship.MaxFuel, cost)
 	s.AddLog(msg)
 	return msg
 }

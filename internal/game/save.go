@@ -9,7 +9,7 @@ import (
 )
 
 // CurrentSaveVersion is incremented whenever save schema changes require migration.
-const CurrentSaveVersion = 1
+const CurrentSaveVersion = 2
 
 // DefaultSavePath returns the default user-config save file path for ASTR-0.
 func DefaultSavePath() (string, error) {
@@ -83,6 +83,15 @@ func (s *State) migrate() {
 			s.Ship.DrillLevel = 1
 		}
 		s.SaveVersion = 1
+	}
+	if s.SaveVersion < 2 {
+		if s.Ship.HeatsinkLevel == 0 {
+			s.Ship.HeatsinkLevel = 1
+		}
+		if s.Target != nil && s.Target.SizeTier == "" {
+			s.Target.SizeTier = "Fragment"
+		}
+		s.SaveVersion = 2
 	}
 }
 

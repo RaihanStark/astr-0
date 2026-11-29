@@ -24,6 +24,12 @@ func TestNewStateDefaults(t *testing.T) {
 	if s.Ship.Hull != 100 || s.Ship.MaxHull != 100 {
 		t.Fatalf("expected 100/100 starting hull, got %d/%d", s.Ship.Hull, s.Ship.MaxHull)
 	}
+	if s.Ship.HeatsinkLevel != 1 || s.Ship.CoolingRate() != PassiveCoolPerTick {
+		t.Fatalf("expected heatsink Lv.1 with cooling %d, got Lv.%d (%d)", PassiveCoolPerTick, s.Ship.HeatsinkLevel, s.Ship.CoolingRate())
+	}
+	if s.Target.SizeTier == "" {
+		t.Fatal("expected non-empty SizeTier on initial asteroid")
+	}
 	if s.Ship.CargoCapacity != 10 {
 		t.Fatalf("expected 10t starting cargo capacity, got %d", s.Ship.CargoCapacity)
 	}

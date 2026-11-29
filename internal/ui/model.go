@@ -78,6 +78,12 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		case "c":
 			m.state.UpgradeCargo()
 			m.autoSave()
+		case "h":
+			m.state.UpgradeHeatsink()
+			m.autoSave()
+		case "f":
+			m.state.UpgradeFuelTank()
+			m.autoSave()
 		}
 	}
 	return m, nil
@@ -102,8 +108,8 @@ func (m Model) View() string {
 	//   Remaining: split between middle row (~55%) and log panel (~45%)
 	remainingH := totalH - 4
 	midOuterH := (remainingH * 55) / 100
-	if midOuterH < 16 {
-		midOuterH = 16
+	if midOuterH < 18 {
+		midOuterH = 18
 	}
 	logOuterH := remainingH - midOuterH
 	if logOuterH < 6 {
@@ -176,6 +182,7 @@ func (m Model) View() string {
 		rockArtStyle.Render(art),
 		"",
 		fmt.Sprintf("ID:          %s", target.Name),
+		fmt.Sprintf("Size:        %s", target.SizeTier),
 		fmt.Sprintf("Class:       %s", target.Class),
 		fmt.Sprintf("Mass:        %s %d/%dt", massBar, target.RemainingMass, target.MaxMass),
 		fmt.Sprintf("Composition: %.0f%% Iron / %s", (1-target.TitaniumChance)*100, rareStyle.Render(fmt.Sprintf("%.0f%% Titanium", target.TitaniumChance*100))),
@@ -214,9 +221,13 @@ func (m Model) View() string {
 
 	drillCost := game.DrillUpgradeCost(s.Ship.DrillLevel)
 	cargoCost := game.CargoUpgradeCost(s.Ship.CargoCapacity)
+	heatCost := game.HeatsinkUpgradeCost(s.Ship.HeatsinkLevel)
+	tankCost := game.FuelTankUpgradeCost(s.Ship.MaxFuel)
 
 	drillLine := formatUpgrade("[u] Drill", fmt.Sprintf("Lv.%d -> Lv.%d", s.Ship.DrillLevel, s.Ship.DrillLevel+1), drillCost, s.Ship.Credits)
 	cargoLine := formatUpgrade("[c] Cargo", fmt.Sprintf("%dt -> %dt", s.Ship.CargoCapacity, s.Ship.CargoCapacity+5), cargoCost, s.Ship.Credits)
+	heatLine := formatUpgrade("[h] Heatsink", fmt.Sprintf("Lv.%d -> Lv.%d", s.Ship.HeatsinkLevel, s.Ship.HeatsinkLevel+1), heatCost, s.Ship.Credits)
+	tankLine := formatUpgrade("[f] Tank", fmt.Sprintf("%d -> %d", s.Ship.MaxFuel, s.Ship.MaxFuel+25), tankCost, s.Ship.Credits)
 
 	cargoContent := strings.Join([]string{
 		titleStyle.Render("CARGO BAY") + "  " + mutedStyle.Render(fmt.Sprintf("(Est. Value: %d cr)", s.Ship.CargoValue())),
@@ -226,13 +237,15 @@ func (m Model) View() string {
 		"",
 		titleStyle.Render("RIG TELEMETRY"),
 		fmt.Sprintf("Fuel: %s %d/%d (-%d/scan)", fuelBar, s.Ship.Fuel, s.Ship.MaxFuel, game.ScanFuelCost),
-		fmt.Sprintf("Heat: %s %s (+%d/mine)", heatBar, heatLabel, game.MineHeatCost),
+		fmt.Sprintf("Heat: %s %s (-%d%%/tick)", heatBar, heatLabel, s.Ship.CoolingRate()),
 		fmt.Sprintf("Hull: %s %d/%d", hullBar, s.Ship.Hull, s.Ship.MaxHull),
 		fmt.Sprintf("  • Extracted: %dt  |  Cleared: %d", s.TotalMined, s.AsteroidsCleared),
 		"",
 		titleStyle.Render("STATION UPGRADES"),
 		"  " + drillLine,
 		"  " + cargoLine,
+		"  " + heatLine,
+		"  " + tankLine,
 	}, "\n")
 	cargoPanel := boxStyle.Width(rightOuterW - 2).Height(midOuterH - 2).Render(cargoContent)
 
@@ -255,7 +268,7 @@ func (m Model) View() string {
 	logPanel := boxStyle.Width(totalW - 2).Height(logOuterH - 2).Render(strings.Join(logLines, "\n"))
 
 	// 5. Footer Controls
-	help := helpStyle.Render("[Space] Mine   [s] Scan Rock   [d] Dock & Sell   [u] Drill   [c] Cargo   [q] Quit")
+	help := helpStyle.Render("[Space] Mine   [s] Scan   [d] Dock & Sell   [u] Drill   [c] Cargo   [h] Heatsink   [f] Tank   [q] Quit")
 
 	return lipgloss.JoinVertical(lipgloss.Left, hud, midRow, logPanel, help)
 }
