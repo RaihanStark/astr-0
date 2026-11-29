@@ -8,24 +8,24 @@ import (
 // Mine extracts ore from the current asteroid up to drill power, remaining mass, and free cargo.
 func (s *State) Mine() string {
 	if s.Ship.Hull <= 0 {
-		msg := "Hull critical! Press [d] to dock and repair."
+		msg := "Hull critical! Dock at Orbital Station to repair."
 		s.AddLog(msg)
 		return msg
 	}
 	if s.Ship.Overheated {
-		msg := fmt.Sprintf("Drill overheated (%d%%)! Wait for cooling or press [d] to dock.", s.Ship.Heat)
+		msg := fmt.Sprintf("Drill overheated (%d%%)! Wait for cooling or dock at station.", s.Ship.Heat)
 		s.AddLog(msg)
 		return msg
 	}
 	if s.Target == nil || s.Target.RemainingMass <= 0 {
-		msg := "Target asteroid depleted. Press [s] to scan a new rock."
+		msg := "Target asteroid depleted. Scan a new rock."
 		s.AddLog(msg)
 		return msg
 	}
 
 	free := s.Ship.CargoFree()
 	if free <= 0 {
-		msg := "Cargo bay full! Press [d] to dock and sell."
+		msg := "Cargo bay full! Dock at Orbital Station to sell."
 		s.AddLog(msg)
 		return msg
 	}
@@ -66,7 +66,7 @@ func (s *State) Mine() string {
 
 	if s.Target.RemainingMass == 0 {
 		s.AsteroidsCleared++
-		s.AddLog(fmt.Sprintf("%s depleted! Press [s] to scan a new rock.", s.Target.Name))
+		s.AddLog(fmt.Sprintf("%s depleted! Scan a new rock.", s.Target.Name))
 	}
 
 	s.Ship.Heat += MineHeatCost
@@ -104,7 +104,7 @@ func (s *State) TickCool() bool {
 // Scan locates a fresh asteroid in the current sector, consuming fuel.
 func (s *State) Scan() string {
 	if s.Ship.Fuel < ScanFuelCost {
-		msg := fmt.Sprintf("Out of fuel! Need %d fuel to scan. Press [d] to dock.", ScanFuelCost)
+		msg := fmt.Sprintf("Out of fuel! Need %d fuel to scan. Dock at Orbital Station.", ScanFuelCost)
 		s.AddLog(msg)
 		return msg
 	}
