@@ -141,14 +141,26 @@ a:hover {
 }
 
 .hero-copy {
-  background: var(--panel);
+  background: radial-gradient(circle at top right, rgba(229, 184, 66, 0.08), transparent 48%), var(--panel);
   border: 1px solid var(--border);
+  border-top: 2px solid var(--gold);
   border-radius: 6px;
   padding: 32px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   gap: 20px;
+}
+
+.feature-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.feature-card p {
+  margin: 0;
+  color: #c8cdd6;
 }
 
 .eyebrow {
