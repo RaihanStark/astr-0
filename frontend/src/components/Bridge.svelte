@@ -1,5 +1,5 @@
 <script>
-  import { Zap, Radar, Anchor, AlertTriangle, Radio } from '@lucide/svelte';
+  import GameIcon from './GameIcon.svelte';
   import asteroidImg from '../assets/icons/asteroid.jpg';
   let { data, act, openStation, dismissedAlert, onDismissAlert } = $props();
 
@@ -36,7 +36,7 @@
 {#if criticalAlert && dismissedAlert !== criticalAlert.key}
   <div class="result-banner warn">
     <div>
-      <div class="result-title ilbl"><AlertTriangle size={18} /> {criticalAlert.title}</div>
+      <div class="result-title ilbl"><GameIcon name="alert" size={18} /> {criticalAlert.title}</div>
       <div style="font-size:12px;margin-top:2px">{criticalAlert.msg}</div>
     </div>
     <button class="kbtn" style="padding:4px 10px" onclick={() => onDismissAlert(criticalAlert.key)}>Close</button>
@@ -49,7 +49,7 @@
     disabled={data.state.Ship.Overheated || data.state.Ship.Hull <= 0 || data.state.Target.RemainingMass === 0 || data.cargoFree === 0}
     onclick={() => act('mine')}
   >
-    <span class="ilbl" style="justify-content:center"><Zap size={14} /> Mine Pulse</span>
+    <span class="ilbl" style="justify-content:center"><GameIcon name="laser" size={15} /> Mine Pulse</span>
     <small>+{data.constants.mineHeatCost}% Heat</small>
   </button>
   <button
@@ -57,11 +57,11 @@
     disabled={data.state.Ship.Fuel < data.constants.scanFuelCost}
     onclick={() => act('scan')}
   >
-    <span class="ilbl" style="justify-content:center"><Radar size={14} /> Scan New Rock</span>
+    <span class="ilbl" style="justify-content:center"><GameIcon name="scan" size={15} /> Scan New Rock</span>
     <small>-{data.constants.scanFuelCost} Fuel</small>
   </button>
   <button class="kbtn" onclick={openStation}>
-    <span class="ilbl" style="justify-content:center"><Anchor size={14} /> Dock at Station</span>
+    <span class="ilbl" style="justify-content:center"><GameIcon name="dock" size={15} /> Dock at Station</span>
     <small>-{data.constants.dockFuelCost} Fuel</small>
   </button>
 </div>
@@ -117,7 +117,7 @@
 </div>
 
 <div class="box">
-  <div class="box-hdr"><span class="ilbl"><Radio size={13} /> Ship Comms &amp; Event Feed</span></div>
+  <div class="box-hdr"><span class="ilbl"><GameIcon name="comms" size={14} /> Ship Comms &amp; Event Feed</span></div>
   <div class="log-wrap">
     {#each (data.state.Log || []).slice().reverse() as line}
       <div class="log-row {logClass(line)}">{line}</div>

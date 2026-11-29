@@ -1,19 +1,6 @@
 <script>
   import { onMount } from 'svelte';
-  import {
-    Crosshair,
-    Anchor,
-    BookOpen,
-    Coins,
-    Gem,
-    Pickaxe,
-    CheckCircle2,
-    Fuel,
-    Flame,
-    Shield,
-    Package,
-    Box
-  } from '@lucide/svelte';
+  import GameIcon from './components/GameIcon.svelte';
   import Bridge from './components/Bridge.svelte';
   import Station from './components/Station.svelte';
   import Codex from './components/Codex.svelte';
@@ -80,13 +67,13 @@
       <div class="nav-links">
         <span class="brand">ASTR-0</span>
         <button class="nav-tab" class:active={view === 'bridge'} onclick={() => (view = 'bridge')}>
-          <span class="ilbl"><Crosshair size={14} /> Bridge</span>
+          <span class="ilbl"><GameIcon name="laser" size={14} /> Bridge</span>
         </button>
         <button class="nav-tab" class:active={view === 'station'} onclick={openStation}>
-          <span class="ilbl"><Anchor size={14} /> Orbital Station</span>
+          <span class="ilbl"><GameIcon name="dock" size={14} /> Orbital Station</span>
         </button>
         <button class="nav-tab" class:active={view === 'codex'} onclick={() => (view = 'codex')}>
-          <span class="ilbl"><BookOpen size={14} /> Field Guide</span>
+          <span class="ilbl"><GameIcon name="codex" size={14} /> Field Guide</span>
         </button>
       </div>
       <div class="nav-right">
@@ -108,10 +95,10 @@
       <div class="box">
         <div class="box-hdr"><span>Rig Summary</span></div>
         <div class="box-body">
-          <div class="info-line"><span class="c-muted ilbl"><Coins size={13} /> Credits:</span><span class="c-green">{ship.Credits} cr</span></div>
-          <div class="info-line"><span class="c-muted ilbl"><Gem size={13} /> Cargo Value:</span><span class="c-gold">{data.cargoValue} cr</span></div>
-          <div class="info-line"><span class="c-muted ilbl"><Pickaxe size={13} /> Extracted:</span><span>{data.state.TotalMined}t</span></div>
-          <div class="info-line"><span class="c-muted ilbl"><CheckCircle2 size={13} /> Cleared:</span><span>{data.state.AsteroidsCleared}</span></div>
+          <div class="info-line"><span class="c-muted ilbl"><GameIcon name="credits" size={14} /> Credits:</span><span class="c-green">{ship.Credits} cr</span></div>
+          <div class="info-line"><span class="c-muted ilbl"><GameIcon name="cargo" size={14} /> Cargo Value:</span><span class="c-gold">{data.cargoValue} cr</span></div>
+          <div class="info-line"><span class="c-muted ilbl"><GameIcon name="extracted" size={14} /> Extracted:</span><span>{data.state.TotalMined}t</span></div>
+          <div class="info-line"><span class="c-muted ilbl"><GameIcon name="cleared" size={14} /> Cleared:</span><span>{data.state.AsteroidsCleared}</span></div>
         </div>
       </div>
 
@@ -119,19 +106,19 @@
         <div class="box-hdr"><span>Vitals</span></div>
         <div class="box-body">
           <div class="stat-bar">
-            <div class="stat-lbl"><span class="ilbl"><Fuel size={12} class="c-green" /> Fuel</span><span>{ship.Fuel}/{ship.MaxFuel}</span></div>
+            <div class="stat-lbl"><span class="ilbl"><GameIcon name="fuel" size={14} /> Fuel</span><span>{ship.Fuel}/{ship.MaxFuel}</span></div>
             <div class="track"><div class="fill" style="background:{ship.Fuel <= 20 ? 'var(--red)' : 'var(--green)'};width:{(ship.Fuel / ship.MaxFuel) * 100}%"></div></div>
           </div>
           <div class="stat-bar">
-            <div class="stat-lbl"><span class="ilbl"><Flame size={12} class="c-blue" /> Drill Heat</span><span>{ship.Overheated ? `LOCKED (${ship.Heat}%)` : `${ship.Heat}%`}</span></div>
+            <div class="stat-lbl"><span class="ilbl"><GameIcon name="heat" size={14} /> Drill Heat</span><span>{ship.Overheated ? `LOCKED (${ship.Heat}%)` : `${ship.Heat}%`}</span></div>
             <div class="track"><div class="fill" style="background:{ship.Overheated || ship.Heat >= 75 ? 'var(--red)' : ship.Heat >= 45 ? 'var(--gold)' : 'var(--blue)'};width:{(ship.Heat / ship.MaxHeat) * 100}%"></div></div>
           </div>
           <div class="stat-bar">
-            <div class="stat-lbl"><span class="ilbl"><Shield size={12} class="c-green" /> Hull</span><span>{ship.Hull}/{ship.MaxHull}</span></div>
+            <div class="stat-lbl"><span class="ilbl"><GameIcon name="hull" size={14} /> Hull</span><span>{ship.Hull}/{ship.MaxHull}</span></div>
             <div class="track"><div class="fill" style="background:{ship.Hull <= 30 ? 'var(--red)' : 'var(--green)'};width:{(ship.Hull / ship.MaxHull) * 100}%"></div></div>
           </div>
           <div class="stat-bar">
-            <div class="stat-lbl"><span class="ilbl"><Package size={12} class="c-gold" /> Cargo Hold</span><span>{data.cargoUsed}/{ship.CargoCapacity}t</span></div>
+            <div class="stat-lbl"><span class="ilbl"><GameIcon name="cargo" size={14} /> Cargo Hold</span><span>{data.cargoUsed}/{ship.CargoCapacity}t</span></div>
             <div class="track"><div class="fill" style="background:var(--gold);width:{(data.cargoUsed / ship.CargoCapacity) * 100}%"></div></div>
           </div>
         </div>

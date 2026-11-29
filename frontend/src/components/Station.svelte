@@ -1,5 +1,5 @@
 <script>
-  import { Coins, Wrench, Anchor } from '@lucide/svelte';
+  import GameIcon from './GameIcon.svelte';
   import drillIcon from '../assets/icons/laser_drill.jpg';
   import cargoIcon from '../assets/icons/cargo_bay.jpg';
   import heatsinkIcon from '../assets/icons/heatsink.jpg';
@@ -9,7 +9,7 @@
 
 <div class="box">
   <div class="box-hdr">
-    <span class="ilbl"><Anchor size={14} /> Orbital Station // Loadout &amp; Services</span>
+    <span class="ilbl"><GameIcon name="dock" size={15} /> Orbital Station // Loadout &amp; Services</span>
     <button class="kbtn" style="padding:3px 10px" onclick={onUndock}>Undock</button>
   </div>
   <div class="box-body" style="display:grid;grid-template-columns:230px 1fr;gap:12px">
@@ -37,8 +37,8 @@
             <tr>
               <td>
                 <span class="ilbl">
-                  {#if opt.action === 'sell'}<span class="slot-md"><Coins size={18} class="c-green" /></span>
-                  {:else if opt.action === 'service'}<span class="slot-md"><Wrench size={18} class="c-blue" /></span>
+                  {#if opt.action === 'sell'}<span class="slot-md"><GameIcon name="credits" size={20} /></span>
+                  {:else if opt.action === 'service'}<span class="slot-md"><GameIcon name="wrench" size={20} /></span>
                   {:else if opt.action === 'upgrade_drill'}<img class="slot-md" src={drillIcon} alt="Laser Drill" />
                   {:else if opt.action === 'upgrade_cargo'}<img class="slot-md" src={cargoIcon} alt="Cargo Bay" />
                   {:else if opt.action === 'upgrade_heatsink'}<img class="slot-md" src={heatsinkIcon} alt="Heatsink" />
