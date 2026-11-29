@@ -142,11 +142,11 @@
   .navbar {
     background: linear-gradient(to bottom, #262626, #141414);
     border-bottom: 1px solid #3a3a3a;
-    padding: 0 18px;
   }
   .nav-inner {
     max-width: 1140px;
     margin: 0 auto;
+    padding: 0 18px;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -171,14 +171,14 @@
   .nav-tab:hover { color: #fff; background: #222; }
   .nav-tab.active { color: var(--blue); background: #101010; border-bottom: 2px solid var(--blue); }
   .brand { font-weight: 800; font-size: 14px; color: var(--gold); letter-spacing: 1px; margin-right: 16px; }
-  .subbar { background: #141414; border-bottom: 1px solid #2a2a2a; padding: 5px 18px; font-size: 12px; color: var(--muted); }
-  .subbar-inner { max-width: 1140px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; }
+  .subbar { background: #141414; border-bottom: 1px solid #2a2a2a; padding: 5px 0; font-size: 12px; color: var(--muted); }
+  .subbar-inner { max-width: 1140px; margin: 0 auto; padding: 0 18px; display: flex; justify-content: space-between; align-items: center; }
   .shell {
     flex: 1;
     max-width: 1140px;
     width: 100%;
     margin: 12px auto;
-    padding: 0 14px;
+    padding: 0 18px;
     display: grid;
     grid-template-columns: 210px 1fr;
     gap: 12px;
