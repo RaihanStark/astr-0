@@ -62,9 +62,12 @@
     <path d="M12 12L18 6" stroke="#fef08a" stroke-width="2" stroke-linecap="round" />
     <circle cx="12" cy="12" r="2" fill="#fff" />
   {:else if name === 'dock'}
-    <!-- Steel-gold anchor -->
-    <circle cx="12" cy="5.5" r="2.5" fill="url(#g-gold)" stroke="#1f1603" stroke-width="1.3" />
-    <path d="M12 8V20M7 11H17M5 14C5 18 8 20.5 12 20.5C16 20.5 19 18 19 14" stroke="#cbd5e1" stroke-width="2.2" stroke-linecap="round" />
+    <!-- Orbital space station (ring + central hub + solar/docking arms) -->
+    <circle cx="12" cy="12" r="7.5" fill="none" stroke="url(#g-steel)" stroke-width="2.4" />
+    <line x1="2.5" y1="12" x2="21.5" y2="12" stroke="#94a3b8" stroke-width="1.8" stroke-linecap="round" />
+    <line x1="12" y1="2.5" x2="12" y2="21.5" stroke="#94a3b8" stroke-width="1.8" stroke-linecap="round" />
+    <circle cx="12" cy="12" r="3.4" fill="url(#g-gold)" stroke="#1f1603" stroke-width="1.3" />
+    <circle cx="12" cy="12" r="1.2" fill="#fef3c7" />
   {:else if name === 'codex'}
     <!-- Amber-cream field manual -->
     <rect x="4" y="3" width="16" height="18" rx="2" fill="url(#g-gold)" stroke="#241802" stroke-width="1.5" />
