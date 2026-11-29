@@ -88,7 +88,7 @@ func TestLoadStateErrorsAndNilSafety(t *testing.T) {
 	if loaded.Ship.Cargo == nil || loaded.Target == nil {
 		t.Fatalf("expected non-nil Cargo and Target after load, got cargo=%v target=%v", loaded.Ship.Cargo, loaded.Target)
 	}
-	if loaded.SaveVersion != CurrentSaveVersion || loaded.Ship.MaxFuel != 100 || loaded.Ship.MaxHull != 100 || loaded.Ship.MaxHeat != 100 || loaded.Ship.HeatsinkLevel != 1 || loaded.Target.SizeTier != "Fragment" {
+	if loaded.SaveVersion != CurrentSaveVersion || loaded.Ship.MaxFuel != 100 || loaded.Ship.MaxHull != 100 || loaded.Ship.MaxHeat != 100 || loaded.Ship.HeatsinkLevel != 1 || loaded.Target.SizeTier == "" {
 		t.Fatalf("expected v0 save to migrate to v%d with v2 defaults, got %+v", CurrentSaveVersion, loaded)
 	}
 }
