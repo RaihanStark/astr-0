@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ASTR-0: Patch Notes</title>
+  <meta name="description" content="Gameplay patch notes and balance updates for ASTR-0." />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="navbar">
+    <div class="nav-inner">
+      <div class="nav-left">
+        <a class="brand" href="./index.html" style="text-decoration:none">ASTR-0</a>
+        <nav class="nav-links" aria-label="Primary">
+          <a href="./patches.html" style="color:#fff">Patch Notes</a>
+        </nav>
+      </div>
+      <div class="nav-right">
+        <span class="status-pill">v0.4.0</span>
+        <a class="kbtn" style="padding:5px 10px;font-size:11px" href="https://github.com/RaihanStark/astr-0" target="_blank" rel="noreferrer">GitHub</a>
+      </div>
+    </div>
+  </header>
+
+  <div class="subbar">
+    <div class="subbar-inner">
+      <span>Sector: <strong style="color:#ddd">The Dust Ring</strong> &nbsp;&raquo;&nbsp; Patch Archive</span>
+      <span>Latest Release: <strong class="c-gold">Patch 0.4.0</strong></span>
+    </div>
+  </div>
+
+  <main class="container">
+    <div class="patch-layout">
+      <aside class="box">
+        <div class="box-hdr"><span>Patch Versions</span></div>
+        <div class="patch-nav" role="tablist" aria-label="Patch Versions">
+          <button class="patch-tab active" data-patch="0.4.0" role="tab" aria-selected="true">
+            <span>Patch 0.4.0</span>
+            <span class="c-muted mono" style="font-size:11px">Nov 30</span>
+          </button>
+          <button class="patch-tab" data-patch="0.3.1" role="tab" aria-selected="false">
+            <span>Patch 0.3.1</span>
+            <span class="c-muted mono" style="font-size:11px">Nov 29</span>
+          </button>
+          <button class="patch-tab" data-patch="0.3.0" role="tab" aria-selected="false">
+            <span>Patch 0.3.0</span>
+            <span class="c-muted mono" style="font-size:11px">Nov 29</span>
+          </button>
+          <button class="patch-tab" data-patch="0.2.0" role="tab" aria-selected="false">
+            <span>Patch 0.2.0</span>
+            <span class="c-muted mono" style="font-size:11px">Nov 29</span>
+          </button>
+          <button class="patch-tab" data-patch="0.1.0" role="tab" aria-selected="false">
+            <span>Patch 0.1.0</span>
+            <span class="c-muted mono" style="font-size:11px">Nov 29</span>
+          </button>
+        </div>
+      </aside>
+
+      <section class="box">
+        <div class="box-hdr">
+          <span id="patch-hdr-label">Gameplay Patch Notes</span>
+          <span id="patch-hdr-date" class="c-muted mono">2026-11-30</span>
+        </div>
+        <div class="box-body">
+          <!-- 0.4.0 -->
+          <article class="patch-panel" data-patch="0.4.0">
+            <div class="patch-header">
+              <div>
+                <div class="eyebrow">Major Content Update</div>
+                <h1 class="patch-title">Patch 0.4.0: Banking &amp; Contracts</h1>
+              </div>
+              <span class="status-pill">Latest</span>
+            </div>
+
+            <div class="patch-section">
+              <h2 class="patch-section-title">General &amp; Mining</h2>
+              <ul class="patch-items">
+                <li class="patch-item">
+                  <span class="pbadge new">New</span>
+                  <div>
+                    <strong>Toggle Mining &amp; Overcharge:</strong> Replaced single-pulse mining with continuous laser modes. <strong>Standard</strong> burns <span class="mono">2 fuel/s</span> and adds <span class="mono">+10% heat/s</span>. <strong>Overcharge</strong> doubles ore output (<span class="mono">2x</span>) at <span class="mono">4 fuel/s</span> and <span class="mono">+35% heat/s</span>.
+                  </div>
+                </li>
+                <li class="patch-item">
+                  <span class="pbadge new">New</span>
+                  <div>
+                    <strong>Rich Vein Events:</strong> Asteroids can now surge with a live <strong>Rich Vein</strong> event, doubling ore extraction while active.
+                  </div>
+                </li>
+                <li class="patch-item">
+                  <span class="pbadge new">New</span>
+                  <div>
+                    <strong>Corporate Contracts Board:</strong> Added a rotating 3-contract board featuring Iron extraction, Titanium extraction, and Asteroid clearing missions for bonus credit payouts.
+                  </div>
+                </li>
+                <li class="patch-item">
+                  <span class="pbadge new">New</span>
+                  <div>
+                    <strong>Persistent Docking:</strong> Your rig now remembers whether it is docked at the Orbital Station or out on the Bridge across refreshes, and viewing Contracts or the Field Guide no longer undocks you.
+                  </div>
+                </li>
+              </ul>
+            </div>
+
+            <div class="patch-section">
+              <h2 class="patch-section-title">Orbital Bank <span class="pbadge new">New</span></h2>
+              <ul class="patch-items">
+                <li class="patch-item">
+                  <span class="pbadge new">New</span>
+                  <div>
+                    <strong>Loans &amp; Interest:</strong> Borrow <span class="mono">100 cr</span> or <span class="mono">250 cr</span> (<span class="mono">+20%</span> origination fee, <span class="mono">500 cr</span> debt cap). Unpaid debt compounds <span class="mono">+10%</span> interest per dock with a <span class="mono">5-dock</span> grace window.
+                  </div>
+                </li>
+                <li class="patch-item">
+                  <span class="pbadge new">New</span>
+                  <div>
+                    <strong>Repo Seizure &amp; Custom Repayment:</strong> Missing the grace window triggers <strong>Repo Seizure</strong>, impounding cargo and downgrading your highest rig module above Lv.1. Repay any custom amount via slider, manual input, or <span class="mono">Max</span>.
+                  </div>
+                </li>
+              </ul>
+            </div>
+
+            <div class="patch-section">
+              <h2 class="patch-section-title">Game Balance</h2>
+              <ul class="patch-items">
+                <li class="patch-item">
+                  <span class="pbadge nerf">Nerf</span>
+                  <div>
+                    <strong>Overheat Hull Damage:</strong> Increased from <span class="mono">15</span> to <span class="mono">25</span> hull damage on overheat lockout.
+                  </div>
+                </li>
+                <li class="patch-item">
+                  <span class="pbadge nerf">Nerf</span>
+                  <div>
+                    <strong>Hardcore Emergency Tow:</strong> Running dry on fuel when docking now costs up to <span class="mono">50 cr</span> (up from <span class="mono">25 cr</span>), grants <span class="mono">+15</span> emergency fuel (down from <span class="mono">25</span>), patches <span class="mono">+25</span> hull if at <span class="mono">0</span>, impounds <span class="mono">30%</span> of cargo, and issues an automatic Orbital Bank bailout loan if credits are insufficient.
+                  </div>
+                </li>
+              </ul>
+            </div>
+          </article>
+
+          <!-- 0.3.1 -->
+          <article class="patch-panel" data-patch="0.3.1" hidden>
+            <div class="patch-header">
+              <div>
+                <div class="eyebrow">Balance Update</div>
+                <h1 class="patch-title">Patch 0.3.1: Economy &amp; Rig Rebalance</h1>
+              </div>
+            </div>
+
+            <div class="patch-section">
+              <h2 class="patch-section-title">Economy &amp; Rig Scaling</h2>
+              <ul class="patch-items">
+                <li class="patch-item">
+                  <span class="pbadge balance">Balance</span>
+                  <div>
+                    <strong>Exponential Upgrade Curve:</strong> Switched all 4 rig upgrades (Laser Drill, Cargo Bay, Heatsink, Fuel Tank) from linear to <span class="mono">1.65x</span> exponential cost scaling.
+                  </div>
+                </li>
+                <li class="patch-item">
+                  <span class="pbadge nerf">Nerf</span>
+                  <div>
+                    <strong>Scan Fuel Cost:</strong> Increased from <span class="mono">5</span> to <span class="mono">10</span> fuel per scan.
+                  </div>
+                </li>
+                <li class="patch-item">
+                  <span class="pbadge nerf">Nerf</span>
+                  <div>
+                    <strong>Dock Fuel Cost:</strong> Increased from <span class="mono">10</span> to <span class="mono">15</span> fuel per dock.
+                  </div>
+                </li>
+                <li class="patch-item">
+                  <span class="pbadge nerf">Nerf</span>
+                  <div>
+                    <strong>Emergency Tow Safeguard:</strong> Capped emergency refuel at <span class="mono">25</span> fuel instead of refilling the entire tank.
+                  </div>
+                </li>
+                <li class="patch-item">
+                  <span class="pbadge nerf">Nerf</span>
+                  <div>
+                    <strong>Overheat &amp; Repairs:</strong> Overheat hull damage increased from <span class="mono">10</span> to <span class="mono">15</span>, and hull repair cost increased from <span class="mono">1 cr</span> to <span class="mono">2 cr</span> per unit.
+                  </div>
+                </li>
+              </ul>
+            </div>
+
+            <div class="patch-section">
+              <h2 class="patch-section-title">Interface</h2>
+              <ul class="patch-items">
+                <li class="patch-item">
+                  <span class="pbadge new">New</span>
+                  <div>
+                    Added custom painted item icons, separated Station Services from Rig Upgrades, added a docking confirmation prompt, and expanded the Field Guide reference tables.
+                  </div>
+                </li>
+              </ul>
+            </div>
+          </article>
+
+          <!-- 0.3.0 -->
+          <article class="patch-panel" data-patch="0.3.0" hidden>
+            <div class="patch-header">
+              <div>
+                <div class="eyebrow">Major Update</div>
+                <h1 class="patch-title">Patch 0.3.0: Orbital Station &amp; Size Tiers</h1>
+              </div>
+            </div>
+
+            <div class="patch-section">
+              <h2 class="patch-section-title">Asteroids &amp; Station <span class="pbadge new">New</span></h2>
+              <ul class="patch-items">
+                <li class="patch-item">
+                  <span class="pbadge new">New</span>
+                  <div>
+                    <strong>Body Size Tiers:</strong> Scanned bodies now roll <strong>Fragment</strong> (<span class="mono">1.0x</span> mass), <strong>Asteroid</strong> (<span class="mono">2.5x</span> mass, <span class="mono">+5%</span> Titanium), or <strong>Planetoid Core</strong> (<span class="mono">5.0x</span> mass, <span class="mono">+10%</span> Titanium).
+                  </div>
+                </li>
+                <li class="patch-item">
+                  <span class="pbadge new">New</span>
+                  <div>
+                    <strong>Orbital Station &amp; Rig Upgrades:</strong> Added dedicated Orbital Station docking with cargo selling, refueling, hull repair, and 4 upgradeable modules (Laser Drill, Cargo Bay, Heatsink, Fuel Tank).
+                  </div>
+                </li>
+                <li class="patch-item">
+                  <span class="pbadge new">New</span>
+                  <div>
+                    <strong>Web Command Center:</strong> Launched the dark industrial browser UI with Rig Summary, Vitals, Ore Manifest, and Target Mass bar.
+                  </div>
+                </li>
+              </ul>
+            </div>
+          </article>
+
+          <!-- 0.2.0 -->
+          <article class="patch-panel" data-patch="0.2.0" hidden>
+            <div class="patch-header">
+              <div>
+                <div class="eyebrow">Systems Update</div>
+                <h1 class="patch-title">Patch 0.2.0: Fuel, Heat &amp; Hull</h1>
+              </div>
+            </div>
+
+            <div class="patch-section">
+              <h2 class="patch-section-title">Survival Systems <span class="pbadge new">New</span></h2>
+              <ul class="patch-items">
+                <li class="patch-item">
+                  <span class="pbadge new">New</span>
+                  <div>
+                    <strong>Fuel Economy:</strong> Scanning (<span class="mono">5</span> fuel) and docking (<span class="mono">10</span> fuel) now consume fuel, with station refueling and Emergency Tow recovery at <span class="mono">0</span> fuel.
+                  </div>
+                </li>
+                <li class="patch-item">
+                  <span class="pbadge new">New</span>
+                  <div>
+                    <strong>Drill Heat &amp; Overheat:</strong> Mining builds <span class="mono">+15%</span> heat per pulse with passive cooling (<span class="mono">-10%</span> per tick). Reaching <span class="mono">100%</span> triggers Overheat Lockout and <span class="mono">-10</span> hull damage.
+                  </div>
+                </li>
+              </ul>
+            </div>
+          </article>
+
+          <!-- 0.1.0 -->
+          <article class="patch-panel" data-patch="0.1.0" hidden>
+            <div class="patch-header">
+              <div>
+                <div class="eyebrow">Initial Release</div>
+                <h1 class="patch-title">Patch 0.1.0: The Dust Ring</h1>
+              </div>
+            </div>
+
+            <div class="patch-section">
+              <h2 class="patch-section-title">Core Loop <span class="pbadge new">New</span></h2>
+              <ul class="patch-items">
+                <li class="patch-item">
+                  <span class="pbadge new">New</span>
+                  <div>
+                    <strong>Asteroid Mining:</strong> Mine <span class="mono">C-Type</span>, <span class="mono">S-Type</span>, and <span class="mono">M-Type</span> asteroids in The Dust Ring for <strong>Iron</strong> (<span class="mono">10 cr/t</span>) and <strong>Titanium</strong> (<span class="mono">35 cr/t</span>), and upgrade your Laser Drill and Cargo Bay.
+                  </div>
+                </li>
+              </ul>
+            </div>
+          </article>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <strong>ASTR-0</strong> v0.4.0 &nbsp;·&nbsp; Built with Go &amp; Svelte &nbsp;·&nbsp;
+    <a href="https://github.com/RaihanStark/astr-0" target="_blank" rel="noreferrer">github.com/RaihanStark/astr-0</a>
+  </footer>
+
+  <script>
+    const tabs = document.querySelectorAll('.patch-tab');
+    const panels = document.querySelectorAll('.patch-panel');
+    const hdrDate = document.getElementById('patch-hdr-date');
+    const dates = {
+      '0.4.0': '2026-11-30',
+      '0.3.1': '2026-11-29',
+      '0.3.0': '2026-11-29',
+      '0.2.0': '2026-11-29',
+      '0.1.0': '2026-11-29'
+    };
+
+    function selectPatch(version, pushHash = true) {
+      if (!dates[version]) version = '0.4.0';
+      tabs.forEach((t) => {
+        const active = t.dataset.patch === version;
+        t.classList.toggle('active', active);
+        t.setAttribute('aria-selected', String(active));
+      });
+      panels.forEach((p) => {
+        p.hidden = p.dataset.patch !== version;
+      });
+      hdrDate.textContent = dates[version];
+      if (pushHash) history.replaceState(null, '', '#' + version);
+    }
+
+    tabs.forEach((t) => t.addEventListener('click', () => selectPatch(t.dataset.patch)));
+    const initial = location.hash ? location.hash.slice(1) : '0.4.0';
+    selectPatch(initial, false);
+  </script>
+</body>
+</html>
