@@ -9,7 +9,7 @@
     <span class="ilbl"><GameIcon name="codex" size={15} /> Field Guide &amp; Codex</span>
     <button class="kbtn" style="padding:3px 10px" onclick={onClose}>Close</button>
   </div>
-  <div class="box-body" style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+  <div class="box-body codex-grid">
     <div>
       <div class="c-gold ilbl" style="margin-bottom:6px"><GameIcon name="scan" size={14} /> Asteroid Classes</div>
       <table>
@@ -44,3 +44,17 @@
     </div>
   </div>
 </div>
+
+<style>
+  .codex-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  @media (max-width: 680px) {
+    .codex-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

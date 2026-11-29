@@ -15,15 +15,15 @@
 </script>
 
 <div class="box">
-  <div class="box-hdr">
+  <div class="box-hdr" style="flex-wrap:wrap;gap:8px">
     <span class="ilbl"><GameIcon name="dock" size={15} /> Orbital Station</span>
-    <div style="display:flex;align-items:center;gap:12px">
+    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
       <span class="c-gold" style="font-size:12px;font-weight:400">{data.message || 'Drill cooled to 0%.'}</span>
       <button class="kbtn" style="padding:3px 10px" onclick={onUndock}>Undock</button>
     </div>
   </div>
 
-  <div class="box-body" style="display:grid;grid-template-columns:230px 1fr;gap:12px;align-items:start">
+  <div class="box-body station-grid">
     <!-- Left: Current Rig Loadout -->
     <div class="box" style="background:#141414">
       <div class="box-hdr"><span>Current Rig Loadout</span></div>
@@ -41,6 +41,7 @@
     <div style="display:flex;flex-direction:column;gap:12px">
       <div class="box" style="background:#141414">
         <div class="box-hdr"><span>Station Services (Cargo &amp; Maintenance)</span></div>
+        <div class="table-scroll">
         <table>
           <thead>
             <tr><th>Service</th><th>Status</th><th>Effect</th><th class="num">Cost / Payout</th><th class="num">Action</th></tr>
@@ -73,10 +74,12 @@
             {/each}
           </tbody>
         </table>
+        </div>
       </div>
 
       <div class="box" style="background:#141414">
         <div class="box-hdr"><span>Rig Upgrades</span></div>
+        <div class="table-scroll">
         <table>
           <thead>
             <tr><th>Module</th><th>Tier</th><th>Effect</th><th class="num">Cost</th><th class="num">Action</th></tr>
@@ -111,12 +114,28 @@
             {/each}
           </tbody>
         </table>
+        </div>
       </div>
     </div>
   </div>
 </div>
 
 <style>
+  .station-grid {
+    display: grid;
+    grid-template-columns: 230px 1fr;
+    gap: 12px;
+    align-items: start;
+  }
+  .table-scroll {
+    overflow-x: auto;
+  }
   .slot-sm { width: 22px; height: 22px; border-radius: 4px; border: 1px solid #3f3f3f; object-fit: cover; background: #141414; }
   .slot-md { width: 34px; height: 34px; border-radius: 5px; border: 1px solid #444; object-fit: cover; background: #141414; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+
+  @media (max-width: 768px) {
+    .station-grid {
+      grid-template-columns: 1fr;
+    }
+  }
 </style>

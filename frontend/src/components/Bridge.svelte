@@ -154,6 +154,18 @@
   .rock-img { width: 132px; height: 132px; object-fit: cover; border-radius: 4px; }
 
   .log-wrap { max-height: 165px; overflow-y: auto; font-family: var(--mono); font-size: 12px; }
-  .log-row { padding: 4px 10px; border-bottom: 1px solid #252525; }
+  .log-row { padding: 4px 10px; border-bottom: 1px solid #252525; word-break: break-word; }
   .log-row:nth-child(even) { background: var(--row-alt); }
+
+  @media (max-width: 600px) {
+    .action-deck {
+      grid-template-columns: 1fr;
+    }
+    .target-split {
+      grid-template-columns: 1fr;
+    }
+    .result-banner {
+      flex-wrap: wrap;
+    }
+  }
 </style>
