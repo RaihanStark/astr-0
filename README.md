@@ -14,14 +14,10 @@ go run ./cmd/astr-0
 go test ./...
 ```
 
-## Controls (V0.2)
+## Controls
 - `Space` (or `m`) — Mine current asteroid (generates heat; cools automatically over time)
 - `s` — Scan for a new asteroid (`-5` fuel)
-- `d` — Dock, sell cargo, cool drill, refuel & repair
-- `u` — Upgrade drill
-- `c` — Expand cargo bay
-- `h` — Upgrade heatsink (faster passive cooling)
-- `f` — Expand fuel tank (`+25` capacity)
+- `d` — Dock at Orbital Station (sell cargo, refuel/repair, and buy upgrades; `↑/↓` or `j/k`, `Enter` or `1-6`, `Esc`/`d` to undock)
 - `?` — Toggle in-game Field Guide & Codex
 - `q` / `Ctrl+C` — Save & quit
 

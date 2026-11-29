@@ -122,6 +122,77 @@ func (s *State) Scan() string {
 	return msg
 }
 
+// ArriveAtStation burns dock fuel (or triggers emergency tow if < DockFuelCost), cools the drill, and patches 0 hull.
+func (s *State) ArriveAtStation() string {
+	var parts []string
+	if s.Ship.Fuel < DockFuelCost {
+		s.Ship.Fuel = 0
+		if msg := s.serviceResource(&s.Ship.Fuel, s.Ship.MaxFuel, FuelPricePerUnit, EmergencyTowFee, "Refueled", "Emergency tow & refuel", "refuel"); msg != "" {
+			parts = append(parts, msg)
+		}
+	} else {
+		s.Ship.Fuel -= DockFuelCost
+		parts = append(parts, fmt.Sprintf("-%d fuel", DockFuelCost))
+	}
+	if s.Ship.Hull == 0 {
+		if msg := s.serviceResource(&s.Ship.Hull, s.Ship.MaxHull, HullRepairPricePerUnit, EmergencyTowFee, "Repaired hull", "Emergency hull patch", "repair"); msg != "" {
+			parts = append(parts, msg)
+		}
+	}
+	if s.Ship.Heat > 0 || s.Ship.Overheated {
+		s.Ship.Heat = 0
+		s.Ship.Overheated = false
+		parts = append(parts, "Drill cooled")
+	}
+	msg := "Docked at Orbital Station (" + strings.Join(parts, " | ") + ")."
+	s.AddLog(msg)
+	return msg
+}
+
+// SellCargo sells all ore currently in the cargo bay for credits.
+func (s *State) SellCargo() string {
+	if s.Ship.CargoUsed() == 0 {
+		msg := "Cargo bay is empty."
+		s.AddLog(msg)
+		return msg
+	}
+
+	earned := 0
+	soldTons := 0
+	for ore, tons := range s.Ship.Cargo {
+		if tons <= 0 {
+			continue
+		}
+		earned += tons * Ores[ore].BaseValue
+		soldTons += tons
+		delete(s.Ship.Cargo, ore)
+	}
+	s.Ship.Credits += earned
+
+	msg := fmt.Sprintf("Sold %dt ore (+%d cr).", soldTons, earned)
+	s.AddLog(msg)
+	return msg
+}
+
+// RefuelAndRepair tops up fuel and repairs hull at station rates.
+func (s *State) RefuelAndRepair() string {
+	var parts []string
+	if msg := s.serviceResource(&s.Ship.Fuel, s.Ship.MaxFuel, FuelPricePerUnit, EmergencyTowFee, "Refueled", "Emergency tow & refuel", "refuel"); msg != "" {
+		parts = append(parts, msg)
+	}
+	if msg := s.serviceResource(&s.Ship.Hull, s.Ship.MaxHull, HullRepairPricePerUnit, EmergencyTowFee, "Repaired hull", "Emergency hull patch", "repair"); msg != "" {
+		parts = append(parts, msg)
+	}
+	if len(parts) == 0 {
+		msg := "Fuel and hull are already at 100%."
+		s.AddLog(msg)
+		return msg
+	}
+	msg := strings.Join(parts, " | ") + "."
+	s.AddLog(msg)
+	return msg
+}
+
 // DockAndSell sells all ore in cargo, cools the drill, refuels, and repairs hull.
 func (s *State) DockAndSell() string {
 	earned := 0

@@ -53,6 +53,8 @@ var AsteroidSizeTiers = []AsteroidSizeTier{
 const (
 	// ScanFuelCost is the fuel consumed each time the scanner searches for a new rock.
 	ScanFuelCost = 5
+	// DockFuelCost is the fuel consumed when flying back to dock at the orbital station.
+	DockFuelCost = 10
 	// FuelPricePerUnit is the credit cost per unit of fuel at the orbital station.
 	FuelPricePerUnit = 1
 	// EmergencyTowFee is the maximum credit fee for towing & refueling from 0 fuel.

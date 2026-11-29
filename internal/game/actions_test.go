@@ -375,3 +375,23 @@ func TestDrillHeatOverheatCoolAndHull(t *testing.T) {
 		t.Fatalf("expected emergency hull repair and zero heat on dock, got %q (hull=%d, heat=%d)", dockMsg, s.Ship.Hull, s.Ship.Heat)
 	}
 }
+
+func TestArriveAtStationFuelAndEmergencyTow(t *testing.T) {
+	s := newTestState()
+	s.Ship.Heat = 30
+	s.Ship.Overheated = true
+
+	// Normal arrival burns DockFuelCost and cools drill.
+	msg := s.ArriveAtStation()
+	if !strings.Contains(msg, "-10 fuel") || s.Ship.Fuel != 100-DockFuelCost || s.Ship.Heat != 0 || s.Ship.Overheated {
+		t.Fatalf("expected -10 fuel and cooled drill, got %q (fuel=%d heat=%d overheated=%v)", msg, s.Ship.Fuel, s.Ship.Heat, s.Ship.Overheated)
+	}
+
+	// Arrival with < DockFuelCost triggers emergency tow and tops off fuel.
+	s.Ship.Fuel = DockFuelCost - 1
+	s.Ship.Credits = 50
+	towMsg := s.ArriveAtStation()
+	if !strings.Contains(towMsg, "Emergency tow") || s.Ship.Fuel != s.Ship.MaxFuel || s.Ship.Credits != 50-EmergencyTowFee {
+		t.Fatalf("expected emergency tow (-25 cr) and full fuel, got %q (fuel=%d credits=%d)", towMsg, s.Ship.Fuel, s.Ship.Credits)
+	}
+}

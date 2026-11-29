@@ -92,8 +92,9 @@ func (m Model) viewCodex(totalW, totalH int) string {
 		fmt.Sprintf("  • Mine [Space]:  +%d%% heat per pulse", game.MineHeatCost),
 		fmt.Sprintf("  • Cooling:       -%d%% heat / 500ms (+3%%/Heatsink Lv)", game.PassiveCoolPerTick),
 		fmt.Sprintf("  • Overheat:      At 100%% heat -> locked until 0%%, -%d hull", game.OverheatHullDamage),
-		fmt.Sprintf("  • Dock [d]:      Sells ore, cools drill, refuel/repair (%d cr/u)", game.FuelPricePerUnit),
-		fmt.Sprintf("  • Emergency:     At 0 fuel or hull -> tow/patch (max %d cr)", game.EmergencyTowFee),
+		fmt.Sprintf("  • Dock [d]:      -%d fuel, cools drill, opens station menu", game.DockFuelCost),
+		fmt.Sprintf("  • Services:      Refuel & repair (%d cr/u)", game.FuelPricePerUnit),
+		fmt.Sprintf("  • Emergency:     At <%d fuel or 0 hull -> tow/patch (max %d cr)", game.DockFuelCost, game.EmergencyTowFee),
 		"  • Auto-Save:     Saves on dock, upgrade, and quit",
 	}
 	rulesPanel := boxStyle.Width(rightOuterW - 2).Height(botOuterH - 2).Render(strings.Join(rulesLines, "\n"))

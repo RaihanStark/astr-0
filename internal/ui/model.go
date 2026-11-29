@@ -23,11 +23,13 @@ func tickCmd() tea.Cmd {
 
 // Model wraps the game state and terminal dimensions for Bubble Tea.
 type Model struct {
-	state     *game.State
-	savePath  string
-	showCodex bool
-	width     int
-	height    int
+	state         *game.State
+	savePath      string
+	showCodex     bool
+	showStation   bool
+	stationCursor int
+	width         int
+	height        int
 }
 
 // NewModel creates a Bubble Tea model backed by the given game state.
@@ -67,36 +69,61 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		case "q", "ctrl+c":
 			return m, tea.Quit
 		case "?":
+			m.showStation = false
 			m.showCodex = !m.showCodex
 			return m, nil
+		case "d":
+			if !m.showCodex {
+				m.showStation = !m.showStation
+				if m.showStation {
+					m.state.ArriveAtStation()
+				}
+				m.autoSave()
+				return m, nil
+			}
 		case "esc":
-			if m.showCodex {
+			if m.showCodex || m.showStation {
 				m.showCodex = false
+				m.showStation = false
+				m.autoSave()
 				return m, nil
 			}
 		}
 		if m.showCodex {
 			return m, nil
 		}
+		if m.showStation {
+			return m.updateStation(msg.String())
+		}
 		switch msg.String() {
 		case " ", "m":
 			m.state.Mine()
 		case "s":
 			m.state.Scan()
-		case "d":
-			m.state.DockAndSell()
-			m.autoSave()
-		case "u":
-			m.state.UpgradeDrill()
-			m.autoSave()
-		case "c":
-			m.state.UpgradeCargo()
-			m.autoSave()
-		case "h":
-			m.state.UpgradeHeatsink()
-			m.autoSave()
-		case "f":
-			m.state.UpgradeFuelTank()
+		}
+	}
+	return m, nil
+}
+
+func (m Model) updateStation(key string) (tea.Model, tea.Cmd) {
+	opts := stationOptions(m.state)
+	switch key {
+	case "up", "k":
+		if m.stationCursor > 0 {
+			m.stationCursor--
+		}
+	case "down", "j":
+		if m.stationCursor < len(opts)-1 {
+			m.stationCursor++
+		}
+	case "enter", " ":
+		opts[m.stationCursor].action(m.state)
+		m.autoSave()
+	case "1", "2", "3", "4", "5", "6":
+		idx := int(key[0] - '1')
+		if idx >= 0 && idx < len(opts) {
+			m.stationCursor = idx
+			opts[idx].action(m.state)
 			m.autoSave()
 		}
 	}
@@ -104,8 +131,6 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 func (m Model) View() string {
-	s := m.state
-
 	// Fill the entire terminal width and height.
 	totalW := m.width
 	if totalW < 60 {
@@ -119,6 +144,15 @@ func (m Model) View() string {
 	if m.showCodex {
 		return m.viewCodex(totalW, totalH)
 	}
+	if m.showStation {
+		return m.viewStation(totalW, totalH)
+	}
+
+	return m.viewBridge(totalW, totalH)
+}
+
+func (m Model) viewBridge(totalW, totalH int) string {
+	s := m.state
 
 	// Vertical budget:
 	//   HUD box:   3 lines (1 content + 2 border)
@@ -237,15 +271,13 @@ func (m Model) View() string {
 	}
 	hullBar := renderColorBar(s.Ship.Hull, s.Ship.MaxHull, barW, hullColor)
 
-	drillCost := game.DrillUpgradeCost(s.Ship.DrillLevel)
-	cargoCost := game.CargoUpgradeCost(s.Ship.CargoCapacity)
-	heatCost := game.HeatsinkUpgradeCost(s.Ship.HeatsinkLevel)
-	tankCost := game.FuelTankUpgradeCost(s.Ship.MaxFuel)
-
-	drillLine := formatUpgrade("[u] Drill", fmt.Sprintf("Lv.%d -> Lv.%d", s.Ship.DrillLevel, s.Ship.DrillLevel+1), drillCost, s.Ship.Credits)
-	cargoLine := formatUpgrade("[c] Cargo", fmt.Sprintf("%dt -> %dt", s.Ship.CargoCapacity, s.Ship.CargoCapacity+5), cargoCost, s.Ship.Credits)
-	heatLine := formatUpgrade("[h] Heatsink", fmt.Sprintf("Lv.%d -> Lv.%d", s.Ship.HeatsinkLevel, s.Ship.HeatsinkLevel+1), heatCost, s.Ship.Credits)
-	tankLine := formatUpgrade("[f] Tank", fmt.Sprintf("%d -> %d", s.Ship.MaxFuel, s.Ship.MaxFuel+25), tankCost, s.Ship.Credits)
+	readyUpgrades := affordableUpgradeCount(s)
+	stationSummary := mutedStyle.Render("[d] Dock at Station")
+	if readyUpgrades > 0 {
+		stationSummary = creditStyle.Render(fmt.Sprintf("[d] Dock at Station (%d upgrades READY)", readyUpgrades))
+	} else if s.Ship.CargoUsed() > 0 {
+		stationSummary = titleStyle.Render(fmt.Sprintf("[d] Dock at Station (+%d cr cargo)", s.Ship.CargoValue()))
+	}
 
 	cargoContent := strings.Join([]string{
 		titleStyle.Render("CARGO BAY") + "  " + mutedStyle.Render(fmt.Sprintf("(Est. Value: %d cr)", s.Ship.CargoValue())),
@@ -259,11 +291,8 @@ func (m Model) View() string {
 		fmt.Sprintf("Hull: %s %d/%d", hullBar, s.Ship.Hull, s.Ship.MaxHull),
 		fmt.Sprintf("  • Extracted: %dt  |  Cleared: %d", s.TotalMined, s.AsteroidsCleared),
 		"",
-		titleStyle.Render("STATION UPGRADES"),
-		"  " + drillLine,
-		"  " + cargoLine,
-		"  " + heatLine,
-		"  " + tankLine,
+		titleStyle.Render("ORBITAL STATION"),
+		"  " + stationSummary,
 	}, "\n")
 	cargoPanel := boxStyle.Width(rightOuterW - 2).Height(midOuterH - 2).Render(cargoContent)
 
@@ -286,7 +315,7 @@ func (m Model) View() string {
 	logPanel := boxStyle.Width(totalW - 2).Height(logOuterH - 2).Render(strings.Join(logLines, "\n"))
 
 	// 5. Footer Controls
-	help := helpStyle.Render("[Space] Mine   [s] Scan   [d] Dock   [u] Drill   [c] Cargo   [h] Heatsink   [f] Tank   [?] Guide   [q] Quit")
+	help := helpStyle.Render("[Space] Mine   [s] Scan   [d] Dock at Station   [?] Guide   [q] Quit")
 
 	return lipgloss.JoinVertical(lipgloss.Left, hud, midRow, logPanel, help)
 }
@@ -305,14 +334,6 @@ func renderColorBar(current, max, width int, fillColor lipgloss.Color) string {
 	fillPart := lipgloss.NewStyle().Foreground(fillColor).Render(strings.Repeat("█", filled))
 	emptyPart := mutedStyle.Render(strings.Repeat("░", width-filled))
 	return "[" + fillPart + emptyPart + "]"
-}
-
-func formatUpgrade(label, transition string, cost, credits int) string {
-	text := fmt.Sprintf("%-10s %-14s (%d cr)", label, transition, cost)
-	if credits >= cost {
-		return creditStyle.Render(text + " [READY]")
-	}
-	return mutedStyle.Render(text)
 }
 
 func styleLogEntry(entry string) string {

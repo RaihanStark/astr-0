@@ -88,38 +88,66 @@ func TestModelKeybindings(t *testing.T) {
 		t.Fatalf("expected 's' to scan a new asteroid, still got %s", oldRock)
 	}
 
-	// Dock & Sell with 'd'
+	// Dock at Station with 'd' -> opens Orbital Station modal, cools drill.
 	updated, _ = m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'d'}})
 	m = updated.(Model)
-	if state.Ship.CargoUsed() != 0 || state.Ship.Credits == 0 {
-		t.Fatalf("expected 'd' to sell cargo for credits, got cargo=%d credits=%d", state.Ship.CargoUsed(), state.Ship.Credits)
+	if !m.showStation {
+		t.Fatal("expected 'd' to open orbital station modal")
+	}
+	if state.Ship.Heat != 0 {
+		t.Fatalf("expected arriving at station to cool drill to 0, got %d", state.Ship.Heat)
+	}
+	if !strings.Contains(m.View(), "WELCOME TO ORBITAL STATION") {
+		t.Fatal("expected WELCOME TO ORBITAL STATION in station modal view")
 	}
 
-	// Upgrade Drill with 'u' and Cargo with 'c'
-	state.Ship.Credits = 200
-	updated, _ = m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'u'}})
+	// Quick-select '1' (Sell Cargo) and '2' (Refuel & Repair).
+	updated, _ = m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'1'}})
+	m = updated.(Model)
+	if state.Ship.CargoUsed() != 0 || state.Ship.Credits == 0 {
+		t.Fatalf("expected '1' to sell cargo for credits, got cargo=%d credits=%d", state.Ship.CargoUsed(), state.Ship.Credits)
+	}
+
+	updated, _ = m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'2'}})
+	m = updated.(Model)
+	if state.Ship.Fuel != state.Ship.MaxFuel {
+		t.Fatalf("expected '2' to refuel to max, got %d/%d", state.Ship.Fuel, state.Ship.MaxFuel)
+	}
+
+	// Navigate with 'j' from Refuel & Repair (index 1) to Laser Drill (index 2) and buy with Enter.
+	state.Ship.Credits = 400
+	updated, _ = m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'j'}})
+	m = updated.(Model)
+	updated, _ = m.Update(tea.KeyMsg{Type: tea.KeyEnter})
 	m = updated.(Model)
 	if state.Ship.DrillLevel != 2 {
-		t.Fatalf("expected 'u' to upgrade drill to Lv.2, got Lv.%d", state.Ship.DrillLevel)
+		t.Fatalf("expected Enter on Laser Drill to upgrade to Lv.2, got Lv.%d", state.Ship.DrillLevel)
 	}
 
-	updated, _ = m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'c'}})
+	// Quick-buy Cargo ('4'), Heatsink ('5'), and Fuel Tank ('6').
+	updated, _ = m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'4'}})
 	m = updated.(Model)
 	if state.Ship.CargoCapacity != 15 {
-		t.Fatalf("expected 'c' to upgrade cargo to 15t, got %dt", state.Ship.CargoCapacity)
+		t.Fatalf("expected '4' to upgrade cargo to 15t, got %dt", state.Ship.CargoCapacity)
 	}
 
-	state.Ship.Credits = 200
-	updated, _ = m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'h'}})
+	updated, _ = m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'5'}})
 	m = updated.(Model)
 	if state.Ship.HeatsinkLevel != 2 {
-		t.Fatalf("expected 'h' to upgrade heatsink to Lv.2, got Lv.%d", state.Ship.HeatsinkLevel)
+		t.Fatalf("expected '5' to upgrade heatsink to Lv.2, got Lv.%d", state.Ship.HeatsinkLevel)
 	}
 
-	updated, _ = m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'f'}})
+	updated, _ = m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'6'}})
 	m = updated.(Model)
 	if state.Ship.MaxFuel != 125 {
-		t.Fatalf("expected 'f' to expand fuel tank to 125, got %d", state.Ship.MaxFuel)
+		t.Fatalf("expected '6' to expand fuel tank to 125, got %d", state.Ship.MaxFuel)
+	}
+
+	// Undock with Esc.
+	updated, _ = m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+	m = updated.(Model)
+	if m.showStation {
+		t.Fatal("expected Esc to undock from orbital station")
 	}
 
 	// Quit with 'q' and Ctrl+C
