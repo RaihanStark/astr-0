@@ -22,6 +22,7 @@ go test ./...
 - `c` — Expand cargo bay
 - `h` — Upgrade heatsink (faster passive cooling)
 - `f` — Expand fuel tank (`+25` capacity)
+- `?` — Toggle in-game Field Guide & Codex
 - `q` / `Ctrl+C` — Save & quit
 
 Progress auto-saves to your user config directory (`astr-0/save.json`) on dock, upgrade, and quit, and resumes automatically on next launch.

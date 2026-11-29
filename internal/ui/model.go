@@ -23,10 +23,11 @@ func tickCmd() tea.Cmd {
 
 // Model wraps the game state and terminal dimensions for Bubble Tea.
 type Model struct {
-	state    *game.State
-	savePath string
-	width    int
-	height   int
+	state     *game.State
+	savePath  string
+	showCodex bool
+	width     int
+	height    int
 }
 
 // NewModel creates a Bubble Tea model backed by the given game state.
@@ -65,6 +66,19 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		switch msg.String() {
 		case "q", "ctrl+c":
 			return m, tea.Quit
+		case "?":
+			m.showCodex = !m.showCodex
+			return m, nil
+		case "esc":
+			if m.showCodex {
+				m.showCodex = false
+				return m, nil
+			}
+		}
+		if m.showCodex {
+			return m, nil
+		}
+		switch msg.String() {
 		case " ", "m":
 			m.state.Mine()
 		case "s":
@@ -100,6 +114,10 @@ func (m Model) View() string {
 	totalH := m.height
 	if totalH < 20 {
 		totalH = 20
+	}
+
+	if m.showCodex {
+		return m.viewCodex(totalW, totalH)
 	}
 
 	// Vertical budget:
@@ -268,7 +286,7 @@ func (m Model) View() string {
 	logPanel := boxStyle.Width(totalW - 2).Height(logOuterH - 2).Render(strings.Join(logLines, "\n"))
 
 	// 5. Footer Controls
-	help := helpStyle.Render("[Space] Mine   [s] Scan   [d] Dock & Sell   [u] Drill   [c] Cargo   [h] Heatsink   [f] Tank   [q] Quit")
+	help := helpStyle.Render("[Space] Mine   [s] Scan   [d] Dock   [u] Drill   [c] Cargo   [h] Heatsink   [f] Tank   [?] Guide   [q] Quit")
 
 	return lipgloss.JoinVertical(lipgloss.Left, hud, midRow, logPanel, help)
 }

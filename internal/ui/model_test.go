@@ -144,3 +144,40 @@ func TestRenderColorBarEdgeCases(t *testing.T) {
 		t.Fatalf("expected filled blocks when current > max: %q", got)
 	}
 }
+
+func TestCodexToggleAndReadOnlyGuard(t *testing.T) {
+	m, state := newTestModel()
+	state.Target.RemainingMass = 10
+
+	// Toggle into Codex with '?'
+	updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'?'}})
+	m = updated.(Model)
+	if !m.showCodex {
+		t.Fatal("expected '?' to open codex")
+	}
+
+	view := m.View()
+	for _, want := range []string{"FIELD GUIDE & CODEX", "ASTEROID CLASSES", "BODY SIZE TIERS", "ORE VALUATION", "RIG SYSTEMS & RULES"} {
+		if !strings.Contains(view, want) {
+			t.Fatalf("expected %q in codex view", want)
+		}
+	}
+
+	// Mining key should be ignored while reading the codex.
+	cargoBefore := state.Ship.CargoUsed()
+	updated, _ = m.Update(tea.KeyMsg{Type: tea.KeySpace, Runes: []rune{' '}})
+	m = updated.(Model)
+	if state.Ship.CargoUsed() != cargoBefore {
+		t.Fatal("expected mining input to be ignored while codex is open")
+	}
+
+	// Esc closes codex back to bridge.
+	updated, _ = m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+	m = updated.(Model)
+	if m.showCodex {
+		t.Fatal("expected Esc to close codex")
+	}
+	if !strings.Contains(m.View(), "TARGET SCANNER") {
+		t.Fatal("expected bridge view after closing codex")
+	}
+}
